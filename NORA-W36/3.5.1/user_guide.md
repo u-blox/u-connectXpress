@@ -232,7 +232,7 @@ The use cases below assume that the required role is enabled. Check it first and
 
 ### Bluetooth GATT client
 
-![bt-gatt-client](https://content.u-blox.com/sites/default/files/2024-02/bt-gatt-client.png)
+![NORA-W36 as Bluetooth GATT client](images/bt-gatt-client.svg)
 
 NORA-W36 operates as a Central and GATT client that receives data from a remote GATT server, see [Bluetooth GATT server](#bluetooth-gatt-server). The Central role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -247,7 +247,7 @@ NORA-W36 operates as a Central and GATT client that receives data from a remote 
 
 ### Bluetooth GATT server
 
-![bt-gatt-server](https://content.u-blox.com/sites/default/files/2024-02/bt-gatt-server.png)
+![NORA-W36 as Bluetooth GATT server](images/bt-gatt-server.svg)
 
 NORA-W36 operates as a Peripheral and GATT server that sends notifications. It works with [Bluetooth GATT client](#bluetooth-gatt-client). The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -268,7 +268,7 @@ The u-blox [Serial Port Service (SPS)](https://content.u-blox.com/sites/default/
 
 ### Bluetooth SPS central
 
-![bt-sps-central](https://content.u-blox.com/sites/default/files/2024-02/bt-sps-central.png)
+![NORA-W36 as Bluetooth SPS central](images/bt-sps-central.svg)
 
 NORA-W36 operates as a Central that connects to an SPS peripheral, for example another NORA-W36. It works with [Bluetooth SPS peripheral](#bluetooth-sps-peripheral). The Central role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -284,7 +284,7 @@ NORA-W36 operates as a Central that connects to an SPS peripheral, for example a
 
 ### Bluetooth SPS peripheral
 
-![bt-sps-peripheral](https://content.u-blox.com/sites/default/files/2024-02/bt-sps-peripheral.png)
+![NORA-W36 as Bluetooth SPS peripheral](images/bt-sps-peripheral.svg)
 
 NORA-W36 operates as a Peripheral that accepts an SPS connection. It works with [Bluetooth SPS central](#bluetooth-sps-central). The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -395,7 +395,7 @@ The examples use these placeholder MAC addresses; replace them with the real add
 
 ## Wi-Fi station WPA2 and WPA3
 
-![wi-fi-station](https://content.u-blox.com/sites/default/files/2024-02/wi-fi-station.png)
+![NORA-W36 as Wi-Fi station](images/wi-fi-station.svg)
 
 NORA-W36 connects as a Wi-Fi station to an Access Point. The connection is set to **DHCP client** by default. To use a static IP, set the IP address, subnet mask, gateway and DNS with `AT+UWSIPS`. Store the configuration with `AT&W` to keep it across reboots.
 
@@ -682,7 +682,7 @@ NORA-W36 includes an MQTT v3.1.1 client (MQTT v5.0 is not supported) with TLS 1.
 
 ## MQTT client without TLS - Mosquitto
 
-![mqtt](https://content.u-blox.com/sites/default/files/2024-09/mqtt_no_tls.png)
+![NORA-W36 MQTT client without TLS](images/mqtt-mosquitto.svg)
 
 NORA-W36 connects as an MQTT client to test.mosquitto.org on port 1883 without TLS. Client ID, user name and password are not used.
 
@@ -702,7 +702,7 @@ Use `#` as topic to subscribe to all topics. Not all brokers support this, for e
 
 ## MQTT TLS client - Mosquitto
 
-![mqtt](https://content.u-blox.com/sites/default/files/2024-02/mosquitto-text-side.png)
+![NORA-W36 MQTT TLS client with Mosquitto](images/mqtt-tls-mosquitto.svg)
 
 NORA-W36 connects to test.mosquitto.org on port **8884** (TLS, client certificate required). Generate the client certificate and key as described on [test.mosquitto.org/ssl](https://test.mosquitto.org/ssl/) and download the CA certificate [mosquitto.org.crt](https://test.mosquitto.org/ssl/mosquitto.org.crt).
 
@@ -717,7 +717,7 @@ Publish, subscribe, read and disconnect as in [MQTT client without TLS](#mqtt-cl
 
 ## MQTT TLS client - thingstream
 
-![mqtt](https://content.u-blox.com/sites/default/files/2024-04/u-blox-thingstream.png)
+![NORA-W36 MQTT TLS client with Thingstream](images/mqtt-tls-thingstream.svg)
 
 [Thingstream](https://www.u-blox.com/en/product/thingstream) is the u-blox service delivery platform for IoT Communication-as-a-Service and IoT Location-as-a-Service. NORA-W36 connects with a CA root certificate, client ID, user name and password. Thingstream uses the [Amazon Root CA 1](https://www.amazontrust.com/repository/AmazonRootCA1.pem).
 
@@ -730,7 +730,7 @@ Publish, subscribe, read and disconnect as in [MQTT client without TLS](#mqtt-cl
 
 ## MQTT TLS client - AWS IoT core
 
-![mqtt](https://content.u-blox.com/sites/default/files/2024-02/mqtt.png)
+![NORA-W36 MQTT TLS client with AWS IoT Core](images/mqtt-tls-aws.svg)
 
 NORA-W36 connects to Amazon AWS IoT Core on port 8883 with a CA root certificate, client certificate and private key.
 
@@ -743,7 +743,7 @@ NORA-W36 connects to Amazon AWS IoT Core on port 8883 with a CA root certificate
 
 ## MQTT TLS client - Azure IoT hub
 
-![mqtt](https://content.u-blox.com/sites/default/files/2024-02/mqtt.png)
+![NORA-W36 MQTT TLS client with Azure IoT Hub](images/mqtt-tls-azure.svg)
 
 NORA-W36 connects to Microsoft Azure IoT Hub on port 8883 using certificates. Azure IoT Hub is not a full-featured MQTT broker and does not support all behaviors of MQTT v3.1.1.
 
@@ -1430,7 +1430,7 @@ Further HTTP and socket codes exist; read them with `AT+USYEC?` and `AT+USOE?`.
 
 The software is updated with the XMODEM-1K protocol over the UART, at baud rates up to 3000000 bps. There are two ways to start an update: with an AT command or with the bootloader. The firmware image is named `NORA-W36X-SW-3.5.1-<build>.bin` in the release archive.
 
-![firmware](https://content.u-blox.com/sites/default/files/2024-02/firmware.png)
+![NORA-W36 software update](images/software-update.svg)
 
 ## Update software by AT command
 
