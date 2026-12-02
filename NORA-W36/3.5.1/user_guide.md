@@ -17,7 +17,7 @@ and describes how the products can be configured for Wi-Fi and Bluetooth Low Ene
 | :------------ | ---------------- |
 | Subtitle    |  Stand-alone multiradio modules             |
 | Document type | User guide |
-| Version and date | 3.5.1 18-Nov-2026 |
+| Version and date | 3.5.1 02-Dec-2026 |
 | Disclosure restriction    |C1-Public |
 
 **This document applies to the following products**
@@ -155,15 +155,6 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 |UDP MTU size | 1460 bytes link MTU; up to 1000 bytes per AT string call, 1460 bytes per AT binary call |
 |HTTP body size | Rides on TCP (1460 bytes link MTU); up to 1000 bytes per AT string call (`AT+UHTCRPOS`, `AT+UHTCGBS`), 2048 bytes per AT binary read (`AT+UHTCGBB`). Binary POST/PUT (`AT+UHTCRPOB`, `AT+UHTCRPUB`) is streamed in successive calls up to the configured Content-Length |
 |MQTT message size | Rides on TCP (1460 bytes link MTU); up to 1000 bytes per AT string call (`AT+UMQPS`), 5000 bytes per AT binary call (`AT+UMQPB`, `AT+UMQRB`) |
-
-The table below summarises the major third-party components built into the firmware. The authoritative Software Bill of Materials is the CycloneDX `NORA-W36X-SBOM.json` shipped alongside the binary in each release archive.
-
-|u-connectXpress software components |Versions in 3.5.1|
-|:-----------------|:------------------|
-|FreeRTOS kernel | 10.2.0 — [github.com/FreeRTOS/FreeRTOS-Kernel](https://github.com/FreeRTOS/FreeRTOS-Kernel) |
-|lwIP TCP/IP stack | 2.2.0 — [github.com/lwip-tcpip/lwip](https://github.com/lwip-tcpip/lwip) |
-|Mbed TLS | 3.6.4 — [github.com/Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) |
-|coreMQTT client | 2.1.0 — [github.com/FreeRTOS/coreMQTT](https://github.com/FreeRTOS/coreMQTT) |
 
 |u-connectXpress MQTT client |Versions in 3.5.1|
 |:----------------|:------------------|
