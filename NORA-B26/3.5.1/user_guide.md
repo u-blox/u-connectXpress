@@ -17,7 +17,7 @@ and describes how the products can be configured for Bluetooth Low Energy use ca
 | :------------ | ---------------- |
 | Subtitle    |  Stand-alone Bluetooth LE modules             |
 | Document type | User guide |
-| Version and date | 3.5.1 18-Nov-2026 |
+| Version and date | 3.5.1 02-Dec-2026 |
 | Disclosure restriction    |C1-Public |
 
 **This document applies to the following products**
@@ -120,14 +120,6 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 |BLE Link key storage    |30 Devices. The keys that are the least used are removed first when storage is full |
 |Data transfer modes | Buffer Mode (event and read data), Direct Mode (data in event), Transparent mode (like serial port cable replacement). Buffer Mode is Default, Transparent mode only supports one link. Transparent Mode has highest throughput, then Direct Mode and then Buffer Mode |
 |SPS MTU size | 244 bytes link MTU; up to 1000 bytes per AT string call (`AT+USPSWS`), 1000 bytes per AT binary call (`AT+USPSWB`) |
-
-The table below summarises the major third-party components built into the firmware. The authoritative Software Bill of Materials is the CycloneDX `NORA-B26X-SBOM.json` shipped alongside the binary in each release archive.
-
-|u-connectXpress software components |Versions in 3.5.1|
-|:-----------------|:------------------|
-|Zephyr RTOS | 4.4.2 — [github.com/zephyrproject-rtos/zephyr](https://github.com/zephyrproject-rtos/zephyr) |
-|nRF Connect SDK | 3.4.1 — [github.com/nrfconnect/sdk-nrf](https://github.com/nrfconnect/sdk-nrf) |
-|Mbed TLS | 4.1.1 — [github.com/Mbed-TLS/mbedtls](https://github.com/Mbed-TLS/mbedtls) |
 
 
 For the AT command syntax see the [NORA-B26 AT command manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/3.5.1/at_commands.md).
