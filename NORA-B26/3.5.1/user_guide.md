@@ -171,7 +171,7 @@ The use cases below assume that the required role is enabled. Check it first and
 
 ### Bluetooth GATT client
 
-![bt-gatt-client](https://content.u-blox.com/sites/default/files/2024-02/bt-gatt-client.png)
+![NORA-B26 as Bluetooth GATT client](images/bt-gatt-client.svg)
 
 NORA-B26 operates as a Central and GATT client that receives data from a remote GATT server, see [Bluetooth GATT server](#bluetooth-gatt-server). The Central role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -186,7 +186,7 @@ NORA-B26 operates as a Central and GATT client that receives data from a remote 
 
 ### Bluetooth GATT server
 
-![bt-gatt-server](https://content.u-blox.com/sites/default/files/2024-02/bt-gatt-server.png)
+![NORA-B26 as Bluetooth GATT server](images/bt-gatt-server.svg)
 
 NORA-B26 operates as a Peripheral and GATT server that sends notifications. It works with [Bluetooth GATT client](#bluetooth-gatt-client). The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -207,7 +207,7 @@ The u-blox [Serial Port Service (SPS)](https://content.u-blox.com/sites/default/
 
 ### Bluetooth SPS central
 
-![bt-sps-central](https://content.u-blox.com/sites/default/files/2024-02/bt-sps-central.png)
+![NORA-B26 as Bluetooth SPS central](images/bt-sps-central.svg)
 
 NORA-B26 operates as a Central that connects to an SPS peripheral, for example another NORA-B26. It works with [Bluetooth SPS peripheral](#bluetooth-sps-peripheral). The Central role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -223,7 +223,7 @@ NORA-B26 operates as a Central that connects to an SPS peripheral, for example a
 
 ### Bluetooth SPS peripheral
 
-![bt-sps-peripheral](https://content.u-blox.com/sites/default/files/2024-02/bt-sps-peripheral.png)
+![NORA-B26 as Bluetooth SPS peripheral](images/bt-sps-peripheral.svg)
 
 NORA-B26 operates as a Peripheral that accepts an SPS connection. It works with [Bluetooth SPS central](#bluetooth-sps-central). The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -644,7 +644,7 @@ Error `47` is `U_AT_STATUS_BIN_CMD_EXEC_AS_STD_CMD`: use the binary frame descri
 
 The software is updated with the XMODEM-1K protocol over the UART, at baud rates up to 1000000 bps. There are two ways to start an update: with an AT command or with the bootloader. The firmware image is named `NORA-B26X-SW-3.5.1-<build>.bin` in the release archive.
 
-![firmware](https://content.u-blox.com/sites/default/files/2024-02/firmware.png)
+![NORA-B26 software update](images/software-update.svg)
 
 ## Update software by AT command
 
