@@ -695,12 +695,102 @@ from xmodem import ublox_firmware_update
 success = ublox_firmware_update("COM3", "NORA-B26X-SW-3.5.1-<build>.bin", 3000000)
 ```
 
+# u-connectClient host library
+
+[u-blox/u-connectClient](https://github.com/u-blox/u-connectClient) is an AT client in C for the host. It sends the AT commands, parses the responses and delivers URCs as callbacks, so the host application calls functions instead of handling AT strings. It has two levels:
+
+- **uAtClient API** ([inc/](https://github.com/u-blox/u-connectClient/tree/master/inc)) — AT command transport, response parsing and URC dispatch.
+- **u-connectXpress API** ([ucx_api/generated/NORA-B26X/](https://github.com/u-blox/u-connectClient/tree/master/ucx_api/generated/NORA-B26X)) — functions for the NORA-B26 AT commands, generated from the AT specification. The comment of each function names the AT command it sends.
+
+Ports for POSIX, Windows, Zephyr, FreeRTOS on STM32 and bare metal are in [ports/](https://github.com/u-blox/u-connectClient/blob/master/ports/README.md), complete applications in [examples/](https://github.com/u-blox/u-connectClient/blob/master/examples/README.md). The API is experimental and can change between versions.
+
+## Open the AT client
+
+The client needs a receive buffer, a URC buffer and the name of the UART device. `uCxAtClientOpen()` uses the UART defaults of the module, 115200 bps without flow control. Functions that end in `Begin` return a pointer into the receive buffer and must be closed with `uCxEnd()`, which returns the status of the AT command.
+
+```c
+#include <stdio.h>
+
+#include "u_cx.h"
+#include "u_cx_at_client.h"
+#include "u_cx_general.h"
+#include "u_port.h"
+
+static char rxBuffer[1024];
+static char urcBuffer[1024];
+static uCxAtClient_t client;
+static uCxHandle_t ucxHandle;
+
+int main(void)
+{
+    static const uCxAtClientConfig_t config = {
+        .pRxBuffer = rxBuffer,
+        .rxBufferLen = sizeof(rxBuffer),
+        .pUrcBuffer = urcBuffer,
+        .urcBufferLen = sizeof(urcBuffer),
+        .pUartDevName = "/dev/ttyUSB0",
+    };
+
+    uPortInit();
+    uCxAtClientInit(&config, &client);
+    if (uCxAtClientOpen(&client, 115200, false) != 0) {
+        return 1;
+    }
+    uCxInit(&client, &ucxHandle);
+
+    const char *pVersion;
+    if (uCxGeneralGetSoftwareVersionBegin(&ucxHandle, &pVersion)) { /* AT+GMR */
+        printf("Software version: %s\n", pVersion);
+    }
+    int32_t status = uCxEnd(&ucxHandle);
+
+    uCxAtClientClose(&client);
+    uCxAtClientDeinit(&client);
+    uPortDeinit();
+    return status == 0 ? 0 : 1;
+}
+```
+
+## Bluetooth SPS peripheral with u-connectClient
+
+The same steps as in [Bluetooth SPS peripheral](#bluetooth-sps-peripheral). The `+UESPSC` URC arrives as a callback; with the URC buffer configured, AT commands can be sent from the callback.
+
+```c
+#include <stdint.h>
+#include <string.h>
+
+#include "u_cx.h"
+#include "u_cx_bluetooth.h"
+#include "u_cx_sps.h"
+
+static void spsConnected(struct uCxHandle *puCxHandle, int32_t conn_handle) /* +UESPSC */
+{
+    static const char greeting[] = "Hello from NORA-B26";
+
+    /* AT+USPSWB */
+    uCxSpsWrite(puCxHandle, conn_handle, (const uint8_t *)greeting, (int32_t)strlen(greeting));
+}
+
+/* Returns 0 when NORA-B26 advertises with SPS enabled. */
+int32_t spsPeripheralStart(uCxHandle_t *puCxHandle)
+{
+    uCxSpsRegisterConnect(puCxHandle, spsConnected);
+
+    int32_t status = uCxSpsSetServiceEnable(puCxHandle, U_SPS_SERVICE_OPTION_ENABLE); /* AT+USPS=1 */
+    if (status == 0) {
+        status = uCxBluetoothLegacyAdvertisementStart(puCxHandle); /* AT+UBTAL */
+    }
+    return status;
+}
+```
+
 # Related information
 
 - **[NORA-B26 Product Page](https://www.u-blox.com/en/product/nora-b2-series)** — product information, specifications and ordering details
 - **[s-center 2](https://www.u-blox.com/en/product/s-center)** — configuration and development tool for u-blox modules
 - **[NORA-B26 AT Command Manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/3.5.1/at_commands.md)** — AT command reference
 - **[u-blox/u-connectXpress](https://github.com/u-blox/u-connectXpress)** — firmware releases, AT command manuals and changelogs
+- **[u-blox/u-connectClient](https://github.com/u-blox/u-connectClient)** — AT client in C for the host with a generated API for NORA-B26
 - **[u-blox/sps](https://github.com/u-blox/sps)** — Serial Port Service protocol documentation and Python, C and C# implementations
 - **[u-blox/ucx-xmodem](https://github.com/u-blox/ucx-xmodem)** — XMODEM-1K firmware update tools
 
