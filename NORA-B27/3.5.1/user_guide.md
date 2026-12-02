@@ -169,7 +169,7 @@ The use cases below assume that the required role is enabled. Check it first and
 
 ### Bluetooth GATT server
 
-![bt-gatt-server](https://content.u-blox.com/sites/default/files/2024-02/bt-gatt-server.png)
+![NORA-B27 as Bluetooth GATT server](images/bt-gatt-server.svg)
 
 NORA-B27 operates as a Peripheral and GATT server that sends notifications. It works with a remote Central acting as GATT client. The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -190,7 +190,7 @@ The u-blox [Serial Port Service (SPS)](https://content.u-blox.com/sites/default/
 
 ### Bluetooth SPS peripheral
 
-![bt-sps-peripheral](https://content.u-blox.com/sites/default/files/2024-02/bt-sps-peripheral.png)
+![NORA-B27 as Bluetooth SPS peripheral](images/bt-sps-peripheral.svg)
 
 NORA-B27 operates as a Peripheral that accepts an SPS connection. It works with a remote Central that supports SPS. The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
@@ -562,7 +562,7 @@ Error `47` is `U_AT_STATUS_BIN_CMD_EXEC_AS_STD_CMD`: use the binary frame descri
 
 The software is updated with the XMODEM-1K protocol over the UART, at baud rates up to 1000000 bps. There are two ways to start an update: with an AT command or with the bootloader. The firmware image is named `NORA-B27X-SW-3.5.1-<build>.bin` in the release archive.
 
-![firmware](https://content.u-blox.com/sites/default/files/2024-02/firmware.png)
+![NORA-B27 software update](images/software-update.svg)
 
 ## Update software by AT command
 
