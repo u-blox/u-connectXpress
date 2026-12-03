@@ -17,7 +17,7 @@ and describes how the products can be configured for Wi-Fi and Bluetooth Low Ene
 | :------------ | ---------------- |
 | Subtitle    |  Stand-alone multiradio modules             |
 | Document type | User guide |
-| Version and date | 3.5.1 02-Dec-2026 |
+| Version and date | 3.5.1 03-Dec-2026 |
 | Disclosure restriction    |C1-Public |
 
 **This document applies to the following products**
@@ -77,7 +77,7 @@ Install [s-center 2](https://www.u-blox.com/en/product/s-center) or any serial t
 | Step | Command | Expected Response |
 |------|---------|------------------|
 | 1 | `AT` | `OK` |
-| 2 | `ATI` | Module information |
+| 2 | `ATI9` | Application version and unique identifier |
 | 3 | `AT+GMI` | `u-blox` |
 | 4 | `AT+GMM` | `NORA-W36` |
 | 5 | `AT+GMR` | Software version |
@@ -93,7 +93,7 @@ Install [s-center 2](https://www.u-blox.com/en/product/s-center) or any serial t
 | 1 | `AT+UWSCP=0,"YourSSID"` | Set network name |
 | 2 | `AT+UWSSW=0,"YourPassword",0` | Set password (WPA2/WPA3 compatible) |
 | 3 | `AT+UWSC=0` | Connect to network |
-| 4 | Wait for `+UEWLU:0,BBBBBBBBBBB,6` | Wi-Fi link up |
+| 4 | Wait for `+UEWLU:0,BBBBBBBBBBBB,6` | Wi-Fi link up |
 | 5 | Wait for `+UEWSNU` | Network interface up |
 | 6 | `AT+UWSNST?` | Read the network configuration |
 
@@ -196,7 +196,7 @@ URCs are sent by the module without a preceding command and can arrive at any ti
 | Area | URCs |
 |------|------|
 | System | `+STARTUP` |
-| Bluetooth | `+UEBTC` (connected), `+UEBTDC` (disconnected), `+UEBTB` (bond), `+UEBTUC` (user confirmation) |
+| Bluetooth | `+UEBTC` (connected), `+UEBTDC` (disconnected), `+UEBTB` (bond), `+UEBTUC` (user confirmation), `+UEBTBGD` (background discovery) |
 | SPS | `+UESPSC`, `+UESPSDC`, `+UESPSDA` (data available), `+UESPSDS` (string data), `+UESPSDB` (binary data) |
 | Wi-Fi | `+UEWLU`, `+UEWLD` (link up/down), `+UEWSNU`, `+UEWSND` (station network up/down), `+UEWAPU`, `+UEWAPNU` (access point) |
 | Sockets | `+UESOC`, `+UESOCL`, `+UESODA`, `+UESODS`, `+UESODB` |
@@ -259,8 +259,8 @@ NORA-W36 operates as a Peripheral and GATT server that sends notifications. It w
 | 4 | Activate the GATT service           | `AT+UBTGSA`  | `OK` |
 | 5 | Wait for an incoming connection                |  | `+UEBTC:0,BBBBBBBBBBBBp` |
 | 6 | Read the MTU of the connection (optional) | `AT+UBTCST=0,3` | `+UBTCST:3,247` |
-| 7 | Read the role of the connection (optional)| `AT+UBTCST=0,7` | `+UBTCST:7,1` |
-| 8 | Send notifications using the value handle | `AT+UBTGNS=0,14,60` `AT+UBTGNS=0,14,61` `AT+UBTGNS=0,14,62` | `OK` |
+| 7 | Read the role of the connection (optional)| `AT+UBTCST=0,7` | `+UBTCST:7,2` |
+| 8 | Send notifications using the value handle from step 3 | `AT+UBTGNS=0,30,60` `AT+UBTGNS=0,30,61` `AT+UBTGNS=0,30,62` | `OK` |
 
 ## Bluetooth SPS use cases
 
@@ -338,7 +338,45 @@ The examples in this chapter use the default Bluetooth LE advertising interval, 
 | Feature | Command | Description |
 |---------|---------|-------------|
 | Non-connectable legacy advertising | `AT+UBTADL=<adv_data>,<adv_type>` | `<adv_type>` `0` connectable and scannable (default), `1` non-connectable scannable, `2` non-connectable non-scannable. Custom data is up to 28 bytes for connectable and 31 bytes for non-connectable advertising |
-| Discovery data filter | `AT+UBTDFD=<index>,<ad_type>,<data_filter>` | Up to 10 filters (index 0..9, pattern up to 10 bytes). Used when discovery is started with discovery type `data_filter` |
+
+## Bluetooth discovery
+
+`AT+UBTD` scans for advertising devices and reports each one as `+UBTD:<bd_addr>,<rssi>,<device_name>,<data_type>,<data>`. `<data_type>` is `0` for scan response data and `1` for advertise data; `<data>` is the complete data in hex. The Central role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
+
+`AT+UBTD=<discovery_type>[,<discovery_mode>[,<discovery_length>]]`
+
+| Parameter | Values |
+|-----------|--------|
+| `discovery_type` | `0` all devices, a device can be reported several times; `1` all devices, each device once; `2` only devices that match a data filter, a device can be reported several times; `3` only devices that match a data filter, each device once |
+| `discovery_mode` | `0` active (default), `1` passive, no scan response data is received |
+| `discovery_length` | 10..40000 ms (default 5000) |
+
+### Discovery data filter
+
+`AT+UBTDFD=<data_filter_index>,<ad_type>,<data_filter>` configures up to 10 filters (index 0..9) that are used by discovery types `2` and `3`. `<ad_type>` is the advertising data type as a decimal number, for example `9` for the Complete Local Name or `255` for Manufacturer Specific Data. `<data_filter>` is a pattern of up to 10 bytes in hex that is matched within the data of that type. A device is reported when it matches one of the filters. Read the filters with `AT+UBTDFD?` and store them with `AT&W`.
+
+| Nr| Instructions | AT command | AT event |
+|---|--------------|------------|----------|
+| 1 | Report only devices with `Sensor` (`53656E736F72`) in the Complete Local Name | `AT+UBTDFD=0,9,53656E736F72` | `OK` |
+| 2 | Discover with the data filter, each device once | `AT+UBTD=3` | `+UBTD:AAAAAAAAAAAAp,-52,"Sensor-1",0,090953656E736F722D31` |
+
+### Background discovery
+
+`AT+UBTBGD` starts a discovery that runs until it is stopped with `AT+UBTBGDS`. Found devices are reported with the `+UEBTBGD` event, which has the same format as the `+UBTD` response.
+
+`AT+UBTBGD=<discovery_type>[,<discovery_mode>[,<output_events>]]` uses the same `<discovery_type>` and `<discovery_mode>` as `AT+UBTD`. `<output_events>` is `1` to report the found devices or `0` for no events. `AT+UBTBGD?` returns `+UBTBGD:0` when background discovery is not active, otherwise `+UBTBGD:1,<discovery_type>,<discovery_mode>,<output_events>,<connect_to_directed_advertisements>`.
+
+| Nr| Instructions | AT command | AT event |
+|---|--------------|------------|----------|
+| 1 | Start background discovery with the data filter, each device once, active, with events | `AT+UBTBGD=3,0,1` | `OK` |
+| 2 | A device that matches the filter is found | | `+UEBTBGD:AAAAAAAAAAAAp,-52,"Sensor-1",0,090953656E736F722D31` |
+| 3 | Stop background discovery | `AT+UBTBGDS` | `OK` |
+
+| Scan setting | Command | Description |
+|--------------|---------|-------------|
+| Scan interval | `AT+UBTSS0=<scan_interval>` | Units of 0.625 ms, 16..16384 (default 160). Must be at least the scan window |
+| Scan window | `AT+UBTSS1=<scan_window>` | Units of 0.625 ms, 16..16384 (default 128) |
+| Connect to directed advertisements | `AT+UBTSS2=<connect_to_directed_adv>` | `1` connects to directed advertisements during scanning, `0` (default) does not. Stored with `AT&W`. With `<output_events>` `0` the background discovery only connects to directed advertisements and reports no devices |
 
 ## Bluetooth security
 
@@ -484,10 +522,10 @@ Once a station has joined, the module can open [TCP](#wi-fi-tcp-client) / [UDP](
 
 | Nr | Instructions | AT command | AT event |
 |---|---|---|---|
-| 1 | Set the static IPv4 address, subnet mask and gateway | `AT+UWAPIPS="10.0.0.1","255.255.255.0","10.0.0.1"` | `OK` |
+| 1 | Set the static IPv4 address, subnet mask and gateway | `AT+UWAPIPS=10.0.0.1,255.255.255.0,10.0.0.1` | `OK` |
 | 2 | Store the configuration (optional) | `AT&W` | `OK` |
 | 3 | Activate the Access Point | `AT+UWAPA` | `OK` |
-| 4 | Read the configuration | `AT+UWAPIP?` | `+UWAPIP:1,"10.0.0.1","255.255.255.0","10.0.0.1","0.0.0.0","0.0.0.0"` |
+| 4 | Read the configuration | `AT+UWAPIP?` | `+UWAPIP:1,10.0.0.1,255.255.255.0,10.0.0.1,0.0.0.0,0.0.0.0` |
 
 # Wi-Fi Sockets use cases
 
@@ -512,30 +550,33 @@ NORA-W36 accepts incoming TCP connections on a port.
 | Nr| Instructions                              | AT command                        | AT event              |
 |---|-------------------------------------------|-----------------------------------|------------------------------|
 | 1 | Create a TCP socket                        | `AT+USOCR=6`                        | `+USOCR:0` |
-| 2 | Start the listener on port 5003            | `AT+USOL=0,5003`      | `+UESOC:0` |
-| 3 | Incoming connection: handle 1 is created for it                |                     | `+UESOIC:0,192.168.1.100,1` |
-| 4 | The remote side closes the connection          |                   | `+UESOCL:1`  |
-| 5 | Close the listener            |  `AT+USOCL=0`                 | `+UESOCL:0`  |
+| 2 | Bind the socket to port 5003            | `AT+USOB=0,5003`      | `OK` |
+| 3 | Start the listener            | `AT+USOL=0`      | `OK` |
+| 4 | Incoming connection: handle 1 is created for it                |                     | `+UESOIC:0,192.168.1.100,1` |
+| 5 | The remote side closes the connection          |                   | `+UESOCL:1`  |
+| 6 | Close the listener            |  `AT+USOCL=0`                 | `+UESOCL:0`  |
 
 On the new handle (here `1`) send with `AT+USOWS` / `AT+USOWB` and receive with `AT+USORS` / `AT+USORB`.
+
+> **⚠ Deprecated:** the `<port>` parameter of `AT+USOL=<socket_handle>[,<port>]` is deprecated, may be ignored in future releases and shall not be used. Bind the port with `AT+USOB` instead.
 
 ## Wi-Fi UDP client
 
 | Nr| Instructions                              | AT command                        | AT event              |
 |---|-------------------------------------------|-----------------------------------|------------------------------|
 | 1 | Create a UDP socket                        | `AT+USOCR=17`                        | `+USOCR:0` |
-| 2 | Connect to UDP port 5003                | `AT+USOC=0,"192.168.0.200",5003`      | `+UESOC:0` |
+| 2 | Set the remote address and UDP port 5003 (UDP is connectionless: no `+UESOC`) | `AT+USOC=0,"192.168.0.200",5003`      | `OK` |
 | 3 | Close the socket               |  `AT+USOCL=0`                 | `+UESOCL:0`  |
 
-With the UDP socket connected, send datagrams with `AT+USOWS` / `AT+USOWB`. To receive datagrams, use a listener socket.
+With the UDP socket connected, send datagrams with `AT+USOWS` / `AT+USOWB`. To receive datagrams, bind a local port, see [Wi-Fi UDP server](#wi-fi-udp-server-listener).
 
 ## Wi-Fi UDP server (listener)
 
 | Nr| Instructions                              | AT command                        | AT event              |
 |---|-------------------------------------------|-----------------------------------|------------------------------|
 | 1 | Create a UDP socket                        | `AT+USOCR=17`                        | `+USOCR:0` |
-| 2 | Start the listener on port 5003            | `AT+USOL=0,5003`      | `+UESOC:0` |
-| 3 | Close the listener            |  `AT+USOCL=0`                 | `+UESOCL:0`  |
+| 2 | Bind the socket to port 5003 to receive datagrams            | `AT+USOB=0,5003`      | `OK` |
+| 3 | Close the socket             |  `AT+USOCL=0`                 | `+UESOCL:0`  |
 
 Receive datagrams with `AT+USORS` (string) or `AT+USORB` (binary), or `AT+USORFS` / `AT+USORFB` to also get the sender address.
 
@@ -579,8 +620,6 @@ NORA-W36 stores X.509 certificates and private keys in a flat namespace and bind
 | `AT+USECD=<name>` | Show details (SHA-256 fingerprint, size, validity) |
 | `AT+USECR=<type>,<name>` | Remove one credential |
 | `AT+USECR` | Remove all credentials |
-
-`AT+USECUBI` and `AT+USECLI` are the equivalents for **internal** credentials, which `AT+USECL?` does not list and `AT+USECR` does not remove.
 
 Credential types (`<cert_type>`): `0` root CA or CA bundle (verifies the remote peer), `1` client certificate or chain (mutual TLS), `2` client private key.
 
@@ -677,6 +716,8 @@ NORA-W36 includes an MQTT v3.1.1 client (MQTT v5.0 is not supported) with TLS 1.
 
 - Only one MQTT command (connect, disconnect, subscribe or publish) can be outstanding at a time. Wait for the corresponding URC (`+UEMQC`, `+UEMQDC`, `+UEMQSC`, `+UEMQPC`) before the next command.
 - `AT+UMQPS=<mqtt_id>,<qos>,<retain>,<topic>,<message>` publishes a string; QoS is `0` at most once, `1` at least once, `2` exactly once, and retain `1` keeps the message on the broker.
+- `AT+UMQPB=<mqtt_id>,<qos>,<retain>,<topic>{binary_data}` publishes binary data and `AT+UMQRB=<mqtt_id>` reads a received message as `+UMQRB:<mqtt_id>,<topic>{binary_data}`, see [Binary data](#binary-data). Use them for payloads that are not text or longer than 1000 bytes.
+- Both publish commands return the `<packet_id>` of the message, and `+UEMQPC:<mqtt_id>,<packet_id>,<message_len>` reports that the publish is completed.
 - `+UEMQDA` signals a received message and `+UEMQDD` a message that was dropped because it could not be stored.
 - Maximum message size: 1000 bytes per string call, 5000 bytes per binary call.
 
@@ -691,7 +732,7 @@ NORA-W36 connects as an MQTT client to test.mosquitto.org on port 1883 without T
 | 1 | Configure the broker host and port              | `AT+UMQCP=0,"test.mosquitto.org",1883`| `OK` |
 | 2 | Read the connection parameters (optional)          | `AT+UMQCP=0` | `+UMQCP:0,"test.mosquitto.org",1883,"",""` |
 | 3 | Connect                    | `AT+UMQC=0`                            | `OK` then `+UEMQC:0` |
-| 4 | Publish a message on **pubtopic**       | `AT+UMQPS=0,0,0,"pubtopic","Hello from NORA-W36"`                  | `OK` |
+| 4 | Publish a message on **pubtopic**       | `AT+UMQPS=0,0,0,"pubtopic","Hello from NORA-W36"`                  | `+UMQPS:0,<packet_id>` |
 | 5 | Subscribe to **subtopic**                | `AT+UMQS=0,0,"subtopic"`            | `OK` then `+UEMQSC:0,0` |
 | 6 | Publish **Hello from remote device** to **subtopic** from another client | -  | - |
 | 7 | A message is received                |                                   | `+UEMQDA:0,24` |
@@ -765,7 +806,7 @@ OK
 
 # HTTP and HTTPS use cases
 
-NORA-W36 includes an HTTP/1.1 client with GET, POST, PUT, DELETE and HEAD requests and optional TLS. Set up the Wi-Fi connection first, see [Wi-Fi station](#wi-fi-station-wpa2-and-wpa3).
+NORA-W36 includes an HTTP/1.1 client with GET, POST, PUT and DELETE requests and optional TLS. Set up the Wi-Fi connection first, see [Wi-Fi station](#wi-fi-station-wpa2-and-wpa3).
 
 - Request and response bodies pass through the AT interface in chunks. `AT+UHTCRPOS`, `AT+UHTCRPUS` and `AT+UHTCGBS` handle up to **1000 bytes** per call. The binary read `AT+UHTCGBB` handles up to **2048 bytes** per call. `<more_to_read>` in the response tells if more body data is available.
 - The binary write commands (`AT+UHTCRPOB`, `AT+UHTCRPUB`) are streamed: when `Content-Length` is set in the request header, several calls add up to that length; otherwise the bytes of a single call become the `Content-Length`.
@@ -870,7 +911,7 @@ NORA-W36 synchronizes the system clock with up to 5 NTP servers (ids 0..4). The 
 | 1 | Connect to Wi-Fi first           | See [Wi-Fi station](#wi-fi-station-wpa2-and-wpa3) |  |
 | 2 | Configure the NTP servers           | `AT+UNTSC=0,"pool.ntp.org"` `AT+UNTSC=1,"time.google.com"`      | `OK` |
 | 3 | Enable the NTP client with the configured servers (`2` uses the servers from DHCP if available, otherwise the configured ones) | `AT+UNTE=1`                       | `OK` |
-| 4 | Read the servers and their reachability                 | `AT+UNTSC?`                       | `+UNTSC:0,"pool.ntp.org","185.255.55.20",1` |
+| 4 | Read the servers and their reachability                 | `AT+UNTSC?`                       | `+UNTSC:0,"pool.ntp.org",185.255.55.20,1` |
 | 5 | Read the system time as Unix time in hex | `AT+USYTU?`                       | `+USYTU:66E7B2A4` |
 | 6 | Store and restart                    | `AT&W` `AT+CPWROFF`                            | `OK` |
 
@@ -901,9 +942,9 @@ If another device on the network already uses the hostname or a service instance
 | 2 | Set the hostname | `AT+UMDHN="nora-w36"` | `OK` |
 | 3 | Enable the responder | `AT+UMDE=1` | `OK` |
 | 4 | From a host on the LAN: `ping nora-w36.local` | | reply from the module |
-| 5 | Advertise an HTTP service on TCP port 80 | `AT+UMDSA="http",0,80,"NORA-W36 Sensor"` | `+UMDSA:0` `OK` |
+| 5 | Advertise an HTTP service on TCP port 80 | `AT+UMDSA="_http",0,80,"NORA-W36 Sensor"` | `+UMDSA:0` `OK` |
 | 6 | Add TXT records to service `0` | `AT+UMDTRA=0,"path","/api"` `AT+UMDTRA=0,"fw","3.5.1"` | `OK` |
-| 7 | List services and TXT records | `AT+UMDSL?` `AT+UMDTRL=0` | `+UMDSL:0,"http",0,80,"NORA-W36 Sensor"` `+UMDTRL:0,"path","/api"` |
+| 7 | List services and TXT records | `AT+UMDSL?` `AT+UMDTRL=0` | `+UMDSL:0,"_http",0,80,"NORA-W36 Sensor"` `+UMDTRL:0,"path","/api"` |
 | 8 | Remove the service | `AT+UMDSR=0` | `OK` |
 
 Browse from a host with `dns-sd -B _http._tcp` (macOS, Windows Bonjour) or `avahi-browse -t _http._tcp` (Linux). If the module is not found, check that the network does not block multicast (UDP port 5353, 224.0.0.251) and that `+UEWSNU` was received before `AT+UMDE=1`. `ERROR` is returned when the service or TXT record limit is reached.
@@ -918,19 +959,19 @@ NORA-W36 supports client-initiated Wi-Fi roaming based on RSSI thresholds. It is
 |`AT+UWSROS0=<roaming_scanning_threshold>` | -70 | -95..0 | RSSI threshold that triggers scanning (dBm) |
 |`AT+UWSROS1=<roaming_switch_limit>` | 10 | 1..50 | Minimum RSSI improvement needed (dB) |
 |`AT+UWSROS2=<roaming_scan_interval>` | 5000 | 100..3600000 | Background scan interval (ms) |
-| `AT+UWSROS3=<roaming_current_rssi>` | 0 | 0: fixed threshold, 1: current RSSI | Roaming calculation mode |
+| `AT+UWSROS3=<roaming_aggressive>` | 0 | 0: disabled (fixed threshold), 1: enabled (relative to the current RSSI) | Aggressive roaming |
 |`AT+UWSROS4=<roaming_delay_time>` | 0 | 0..30000 | Handover delay (ms) |
-| `AT+UWSROS5=<roaming_all_channels>` | 1 | 0: current channel only, 1: all channels | Scan scope |
+| `AT+UWSROS5=<roaming_channels>` | 1 | 0: current channel only, 1: all channels | Scan scope |
 
-**Fixed threshold mode (`AT+UWSROS3=0`):** scanning starts when the RSSI drops to -70 dBm or below. The module roams if an Access Point with `-70 + 10 = -60 dBm` or better is found.
+**Aggressive roaming disabled (`AT+UWSROS3=0`, fixed threshold):** scanning starts when the RSSI drops to -70 dBm or below. The module roams if an Access Point with `-70 + 10 = -60 dBm` or better is found.
 
-**Current RSSI mode (`AT+UWSROS3=1`):** the target is the current RSSI plus the switch limit. With `AT+UWSROS1=3` and a current RSSI of -78 dBm the module roams to an Access Point with -75 dBm or better.
+**Aggressive roaming enabled (`AT+UWSROS3=1`, current RSSI):** the target is the current RSSI plus the switch limit. With `AT+UWSROS1=3` and a current RSSI of -78 dBm the module roams to an Access Point with -75 dBm or better.
 
 ```text
 AT+UWSROE=1      // Enable roaming
 AT+UWSROS0=-70   // Start scanning at -70 dBm
 AT+UWSROS1=3     // Require 3 dB improvement
-AT+UWSROS3=1     // Current RSSI mode
+AT+UWSROS3=1     // Aggressive roaming: compare with the current RSSI
 ```
 
 **Roaming process:** the module monitors the RSSI of the current Access Point; when it drops below `AT+UWSROS0` it scans in the background for Access Points with the same SSID, and it switches to a candidate that is at least `AT+UWSROS1` dB better. Roaming is client-initiated and based on RSSI only; the module does not use load information from the network.
@@ -966,7 +1007,9 @@ AT+CPWROFF       // Restart to apply the stored settings
 
 ## Light sleep
 
-`AT+UPMS` puts the module in light sleep. The Wi-Fi connection is kept and baud rates above 115200 are supported. The host keeps receiving events, but the module does not respond to AT commands. On a connection event the module wakes up, sends the URC and goes back to sleep. Bluetooth must be disabled (`AT+UBTM=0`) before light sleep can be used.
+`AT+UPMS` puts the module in light sleep. The Wi-Fi connection is kept and baud rates above 115200 are supported. The host keeps receiving events, but the module does not respond to AT commands. On a connection event the module wakes up, sends the URC and goes back to sleep.
+Bluetooth must be disabled (`AT+UBTM=0`) before light sleep can be used.
+
 | Nr | Instructions | AT command |
 |----|--------------|------------|
 | 1 | Disable Bluetooth, store and restart | `AT+UBTM=0` `AT&W` `AT+CPWROFF` |
@@ -978,7 +1021,8 @@ AT+CPWROFF       // Restart to apply the stored settings
 
 Deep sleep is the most efficient power level and almost like a power off; no radio communication is possible.
 
-- Enter deep sleep with `AT+UPMDS`.- Wake up the module by pulling the module wake-up pin low, see the data sheet for the pin.
+- Enter deep sleep with `AT+UPMDS`.
+- Wake up the module by pulling the module wake-up pin low, see the data sheet for the pin.
 - After wake-up the module is in the same state as after a reset.
 
 # Send and receive data
@@ -987,7 +1031,7 @@ NORA-W36 supports three ways to exchange data:
 
 | Mode | Characters | Typical use |
 |------|------------|-------------|
-| **String mode** | Printable ASCII (`0x21-0x7E`, `0xA1-0xFF`) | Text, JSON, XML, NMEA |
+| **String mode** | Displayable ISO 8859-1 characters; other bytes with escape sequences | Text, JSON, XML, NMEA |
 | **Binary mode** | Full byte range (`0x00-0xFF`) | Files, certificates, binary protocols |
 | **Transparent mode** | Full byte range (`0x00-0xFF`) | Serial cable replacement, highest throughput |
 
@@ -995,7 +1039,7 @@ Received data is delivered in one of two ways: in **buffered mode** (default) a 
 
 ## String mode
 
-String parameters are enclosed in double quotes. Use the escape sequences `\"` (double quote), `\\` (backslash), `\r`, `\n`, `\t`, `\0` (null) and `\xHH` (any byte).
+String parameters are enclosed in double quotes. Use the escape sequences `\"` (double quote), `\\` (backslash), `\r`, `\n`, `\t`, `\b`, `\0` (null) and `\xHH` (any byte).
 
 `AT+USORM=<receive_mode>`: `0` buffered mode (`+UESODA`), `1` direct string mode (`+UESODS` for TCP and `+UESODSF` for UDP).
 
@@ -1039,7 +1083,7 @@ Transparent mode (TM) turns NORA-W36 into a bridge that forwards all UART data t
 - All UART data is sent unmodified. Return to command mode with the escape sequence `+++` (no line ending), after at least 1 second without data before and after the sequence. The timing can be changed with `AT+UTMES=<pre_timeout>,<post_timeout>,<escape_timeout>` (defaults 1000, 1000 and 200 ms; the escape character is set with `ATS2`).
 - A partial escape sequence is not transmitted to the peer until another character is sent (known limitation).
 
-`AT+UTM=<link_type>,<handle>` enters transparent mode on an existing connection: `<link_type>` `0` SPS, `1` TCP socket, `2` UDP socket; `<handle>` is the connection or socket handle.
+`AT+UTM=<link_type>,<handle>` enters transparent mode on an existing connection: `<link_type>` is `0` for an SPS link or `1` for a socket (TCP or UDP); `<handle>` is the connection or socket handle.
 
 ```text
 AT+UTM=0,0                        // SPS connection 0
@@ -1054,6 +1098,7 @@ AT+USOCR=6
 +USOCR:0
 AT+USOC=0,"192.168.1.100",8080
 OK
++UESOC:0                          // wait for the connection
 AT+UTM=1,0                        // TCP socket 0
 OK
 ```
@@ -1065,9 +1110,9 @@ AT+USOCR=17
 +USOCR:1
 AT+USOB=1,5005                    // Receive on local port 5005
 OK
-AT+USOSTS=1,"192.168.1.174",5003,"test"
+AT+USOSTS=1,192.168.1.174,5003,"test"
 +USOSTS:1,4
-AT+UTM=2,1                        // UART data goes to 192.168.1.174:5003, UDP data to port 5005 goes to the UART
+AT+UTM=1,1                        // UART data goes to 192.168.1.174:5003, UDP data to port 5005 goes to the UART
 OK
 ```
 
@@ -1078,7 +1123,6 @@ OK
 Persistent transparent mode (TMP) enters transparent mode automatically at startup. The configuration is stored in flash.
 
 `AT+UTMP=<link_type>,<config_id>`: `<link_type>` `0` for an SPS link (`<config_id>` from `AT+UBTP`) or `1` for a socket (TCP or UDP, `<config_id>` from `AT+USOP`).
-`AT+UTMP` uses different link types than `AT+UTM`: `1` means socket (TCP or UDP) instead of TCP only.
 
 | Step | Description | AT Command | Expected Response |
 |------|-------------|------------|-------------------|
@@ -1100,6 +1144,8 @@ For a persistent socket, configure Wi-Fi first (see [Wi-Fi station](#wi-fi-stati
 | 6 | The connection and transparent mode start automatically | *(automatic)* | |
 
 If the connection fails at startup the module stays in AT mode. Clear the configuration with `AT+UTMPC`, `AT&W` and `AT+CPWROFF`.
+
+**Persistent links without transparent mode:** a persistent link can also be used in AT mode. `AT+UBTP=<bd_addr>,<connect_sps>` stores one Bluetooth link (configuration id 200) that the module sets up at startup and reconnects automatically; `<connect_sps>` `1` also connects SPS. List it with `AT+UBTPL?` (`+UBTPL:<config_id>,<bd_addr>,<connect_sps>`) and remove it with `AT+UBTPR=<config_id>`, which also disconnects the link. A persistent socket (`AT+USOPCR`, `AT+USOP`) reconnects automatically when the connection is lost; one configuration is supported. List it with `AT+USOPL?` (`+USOPL:<socket_handle>,<host_address>,<remote_port>,<local_port>`) and remove it with `AT+USOPR=<config_id>`, which also closes the socket. Store the changes with `AT&W` and restart with `AT+CPWROFF`.
 
 # Binary data
 
@@ -1158,7 +1204,7 @@ hex   : 41 54 2B 55 53 45 43 55 42 3D 30 2C 22 63 61 2E 70 65 6D 22   │ 01 05 
 
 - `AT+USECUB=0,"ca.pem"` uploads to slot 0 with the name `ca.pem`. The closing `"` is the last byte of the parameter list: no comma, no `\r` after it.
 - `01 05 3E` is the header (1342 bytes) and the PEM follows verbatim, without escaping.
-- The module confirms with `+USECUB:1342` and `OK`.
+- The module confirms with `OK`.
 
 ## Programming examples
 
@@ -1283,8 +1329,8 @@ NORA-W36 supports Iperf version 2 as TCP or UDP, client or server. The implement
 
 | Nr| AT command | AT event | Description |
 |---|------------|----------|-------------|
-| 1 |`AT+UDGI=1,1,2,5001,1,20,"192.168.0.41"`| `+UEDGI:"tcp_client_func: Send 1435 KBytes in 1000 ms, 11761 Kbits/sec"` | TCP test for 20 s |
-| 2 |`AT+UDGI=1,2,2,5001,1,10,"192.168.0.41"`| `+UEDGI:"udp_client_func: Send 1024 KBytes in 1000 ms, 8388 Kbits/sec"` | UDP test for 10 s |
+| 1 |`AT+UDGI=1,1,2,5001,1,20,192.168.0.41`| `+UEDGI:"tcp_client_func: Send 1435 KBytes in 1000 ms, 11761 Kbits/sec"` | TCP test for 20 s |
+| 2 |`AT+UDGI=1,2,2,5001,1,10,192.168.0.41`| `+UEDGI:"udp_client_func: Send 1024 KBytes in 1000 ms, 8388 Kbits/sec"` | UDP test for 10 s |
 
 Stop a running test with `AT+UDGI=2,<protocol_type>`, for example `AT+UDGI=2,1`.
 
@@ -1298,7 +1344,7 @@ AT+USYCI?
 OK
 ```
 
-`<crash_type>` is the type of fault (for example `HwFault`, `SwFault`, `WatchdogReset`), `<crash_reason>` the specific reason and the last parameter the firmware version when the crash occurred. If crashes continue, [open a Short Range support case on the u-blox portal](https://portal.u-blox.com/s/topic/0TO2p000000Hr7eGAC/short-range) or e-mail [support@u-blox.com](mailto:support@u-blox.com) with this output.
+The response is `+USYCI:<crash_type>,<task_name>,<fw_version>`: the type of fault, the task that was running and the firmware version when the crash occurred. An assert also reports `<file_name>,<line_nr>` before the version, and a watchdog reset adds a register string after it. If crashes continue, [open a Short Range support case on the u-blox portal](https://portal.u-blox.com/s/topic/0TO2p000000Hr7eGAC/short-range) or e-mail [support@u-blox.com](mailto:support@u-blox.com) with this output.
 
 # Error codes
 
@@ -1306,7 +1352,7 @@ Extended error codes show why an AT command failed. They are for information onl
 
 - `AT+USYEE=1` enables extended error reporting: failed commands return `ERROR:<error_code>`.
 - `AT+USYEC?` returns the error code of the last failed command: `+USYEC:<error_code>`.
-- `AT+USOE?` returns the last socket error: `+USOE:<error_code>`.
+- `AT+USOE` returns the last socket error (BSD error code): `+USOE:<error_code>`.
 
 ```text
 AT+USYEE=1
@@ -1424,7 +1470,7 @@ Error `47` is `U_AT_STATUS_BIN_CMD_EXEC_AS_STD_CMD`: use the binary frame descri
 | **160** | `U_ERROR_HTTP_HEADER_NOT_READ` |
 | **180** | `U_ERROR_SOCKET_ALREADY_BOUND` |
 
-Further HTTP and socket codes exist; read them with `AT+USYEC?` and `AT+USOE?`.
+Further HTTP and socket codes exist; read them with `AT+USYEC?` and `AT+USOE`.
 
 # Software update
 
