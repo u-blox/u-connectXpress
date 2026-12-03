@@ -124,6 +124,10 @@ For the AT command syntax see the [NORA-B27 AT command manual](https://github.co
 
 # AT command interface
 
+![NORA-B27 AT commands, responses and URCs](images/at-command-flow.svg)
+
+The host sends an AT command and the module answers with an optional response line and a final result (`OK` or `ERROR`). A URC (event) is sent by the module on its own, here when SPS data has arrived.
+
 ## Responses and error codes
 
 Every AT command ends with `OK` or `ERROR`. Enable extended error reporting with `AT+USYEE=1` to receive `ERROR:<code>`, or read the code of the last failed command with `AT+USYEC?`, see [Error codes](#error-codes).
@@ -234,6 +238,8 @@ python python/sps.py server -n "My-Device"            # run as SPS server (perip
 
 ## Bluetooth security
 
+![NORA-B27 Bluetooth security](images/bt-security.svg)
+
 Pairing establishes an encrypted link between two devices. Bonding stores the exchanged keys so that the peers can reconnect securely.
 
 - `AT+UBTPM=1` — allow incoming pairing requests
@@ -321,6 +327,8 @@ Use binary mode for files and binary protocols. See [Binary data](#binary-data) 
 `{binary_data}` is the 3-byte header `01 <lenMSB> <lenLSB>` followed by the raw payload. Read example: `AT+USPSRB=0,19` returns `+USPSRB:0` + `01 00 13` + 19 raw payload bytes.
 
 ## Transparent mode overview
+
+![NORA-B27 in transparent mode](images/transparent-mode.svg)
 
 Transparent mode (TM) turns NORA-B27 into a bridge that forwards all UART data to a remote device without AT command processing, like the data mode of legacy u-blox short range products. It works with SPS (Bluetooth LE) connections.
 
