@@ -183,6 +183,10 @@ For the AT command syntax see the [NORA-W36 AT command manual](https://github.co
 
 # AT command interface
 
+![NORA-W36 AT commands, responses and URCs](images/at-command-flow.svg)
+
+The host sends an AT command and the module answers with an optional response line and a final result (`OK` or `ERROR`). A URC (event) is sent by the module on its own, here when SPS data has arrived.
+
 ## Responses and error codes
 
 Every AT command ends with `OK` or `ERROR`. Enable extended error reporting with `AT+USYEE=1` to receive `ERROR:<code>`, or read the code of the last failed command with `AT+USYEC?`, see [Error codes](#error-codes).
@@ -341,6 +345,8 @@ The examples in this chapter use the default Bluetooth LE advertising interval, 
 
 ## Bluetooth discovery
 
+![NORA-W36 Bluetooth discovery](images/bt-discovery.svg)
+
 `AT+UBTD` scans for advertising devices and reports each one as `+UBTD:<bd_addr>,<rssi>,<device_name>,<data_type>,<data>`. `<data_type>` is `0` for scan response data and `1` for advertise data; `<data>` is the complete data in hex. The Central role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
 `AT+UBTD=<discovery_type>[,<discovery_mode>[,<discovery_length>]]`
@@ -379,6 +385,8 @@ The examples in this chapter use the default Bluetooth LE advertising interval, 
 | Connect to directed advertisements | `AT+UBTSS2=<connect_to_directed_adv>` | `1` connects to directed advertisements during scanning, `0` (default) does not. Stored with `AT&W`. With `<output_events>` `0` the background discovery only connects to directed advertisements and reports no devices |
 
 ## Bluetooth security
+
+![NORA-W36 Bluetooth security](images/bt-security.svg)
 
 Pairing establishes an encrypted link between two devices. Bonding stores the exchanged keys so that the peers can reconnect securely.
 
@@ -473,6 +481,8 @@ No `+UEWLU` after `AT+UWSC=0` means that the Access Point was not found or the c
 
 ## Wi-Fi PEAP enterprise security
 
+![NORA-W36 as Wi-Fi station with enterprise security](images/wi-fi-enterprise.svg)
+
 NORA-W36 connects as a Wi-Fi station using PEAP (PEAPv0 with EAP-MSCHAPv2) and a RADIUS server.
 
 | Nr| Instructions                              | AT command                        | AT event              |
@@ -487,6 +497,8 @@ NORA-W36 connects as a Wi-Fi station using PEAP (PEAPv0 with EAP-MSCHAPv2) and a
 
 ## Wi-Fi EAP-TLS enterprise security
 
+![NORA-W36 as Wi-Fi station with enterprise security](images/wi-fi-enterprise.svg)
+
 NORA-W36 connects as a Wi-Fi station using EAP-TLS. The CA certificate, client certificate and client key must be uploaded first, see [Certificate management](#certificate-management).
 
 | Nr| Instructions                              | AT command                        | AT event              |
@@ -499,6 +511,8 @@ NORA-W36 connects as a Wi-Fi station using EAP-TLS. The CA certificate, client c
 | 6 | Wait for the network interface                |                                   | `+UEWSNU` |
 
 ## Wi-Fi access point WPA2
+
+![NORA-W36 as Wi-Fi access point](images/wi-fi-access-point.svg)
 
 NORA-W36 operates as an Access Point with **WPA2 Personal** encryption (WPA3 is not supported in Access Point mode) and a **DHCP server** that assigns addresses from 192.168.1.100 to connected stations. The password (`AT+UWAPSW`) is 8..63 characters.
 
@@ -532,6 +546,8 @@ Once a station has joined, the module can open [TCP](#wi-fi-tcp-client) / [UDP](
 The socket commands work on the Wi-Fi station and Access Point interfaces. Use host names or IP addresses in `AT+USOC`, for example `AT+USOC=0,"www.u-blox.com",80` or `AT+USOC=0,"75.2.60.5",80`. `ATE0` turns off the AT command echo, which speeds up data transfer in AT mode and makes parsing easier.
 
 ## Wi-Fi TCP client
+
+![NORA-W36 as Wi-Fi TCP client](images/wi-fi-tcp-client.svg)
 
 NORA-W36 initiates a TCP connection to a server. One TCP socket sends and receives data.
 
@@ -806,6 +822,8 @@ OK
 
 # HTTP and HTTPS use cases
 
+![NORA-W36 as HTTP client](images/http-client.svg)
+
 NORA-W36 includes an HTTP/1.1 client with GET, POST, PUT and DELETE requests and optional TLS. Set up the Wi-Fi connection first, see [Wi-Fi station](#wi-fi-station-wpa2-and-wpa3).
 
 - Request and response bodies pass through the AT interface in chunks. `AT+UHTCRPOS`, `AT+UHTCRPUS` and `AT+UHTCGBS` handle up to **1000 bytes** per call. The binary read `AT+UHTCGBB` handles up to **2048 bytes** per call. `<more_to_read>` in the response tells if more body data is available.
@@ -904,6 +922,8 @@ Target: `https://httpbin.org/delete`
 
 # Network Time Protocol (NTP) use cases
 
+![NORA-W36 as NTP client](images/ntp.svg)
+
 NORA-W36 synchronizes the system clock with up to 5 NTP servers (ids 0..4). The network must allow UDP port 123.
 
 | Nr| Instructions                              | AT command                        | AT event/Response              |
@@ -918,6 +938,8 @@ NORA-W36 synchronizes the system clock with up to 5 NTP servers (ids 0..4). The 
 `66E7B2A4` (hex) is 1726460580, 2024-09-16 04:23:00 UTC. Remove a server with `AT+UNTSC=<id>,""`. `reachable=0` in the `+UNTSC` response means that the server does not answer; check the network and firewall.
 
 # mDNS use cases
+
+![NORA-W36 as mDNS responder](images/mdns.svg)
 
 Multicast DNS (mDNS, RFC 6762) lets the module advertise itself on the local link as `<hostname>.local` so that other devices can find it without a DNS server. With DNS-SD (RFC 6763) the module also advertises services that hosts can browse for by type, for example `_http._tcp`. Wi-Fi (Station or Access Point) must be up before the responder is enabled.
 
@@ -950,6 +972,8 @@ If another device on the network already uses the hostname or a service instance
 Browse from a host with `dns-sd -B _http._tcp` (macOS, Windows Bonjour) or `avahi-browse -t _http._tcp` (Linux). If the module is not found, check that the network does not block multicast (UDP port 5353, 224.0.0.251) and that `+UEWSNU` was received before `AT+UMDE=1`. `ERROR` is returned when the service or TXT record limit is reached.
 
 # Roaming use cases
+
+![NORA-W36 Wi-Fi roaming](images/wi-fi-roaming.svg)
 
 NORA-W36 supports client-initiated Wi-Fi roaming based on RSSI thresholds. It is **disabled by default**; enable it with `AT+UWSROE=1` before connecting. Both Access Points must use the same SSID and security configuration. There is a brief connectivity interruption during the handover.
 
@@ -1076,6 +1100,8 @@ Use binary mode for files and binary protocols. See [Binary data](#binary-data) 
 `{binary_data}` is the 3-byte header `01 <lenMSB> <lenLSB>` followed by the raw payload. Read example: `AT+USPSRB=0,19` returns `+USPSRB:0` + `01 00 13` + 19 raw payload bytes.
 
 ## Transparent mode overview
+
+![NORA-W36 in transparent mode](images/transparent-mode.svg)
 
 Transparent mode (TM) turns NORA-W36 into a bridge that forwards all UART data to a remote device without AT command processing, like the data mode of legacy u-blox short range products. It works with TCP, UDP (Wi-Fi) and SPS (Bluetooth LE) connections.
 
