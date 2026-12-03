@@ -17,7 +17,7 @@ and describes how the products can be configured for Bluetooth Low Energy use ca
 | :------------ | ---------------- |
 | Subtitle    |  Stand-alone Bluetooth LE modules             |
 | Document type | User guide |
-| Version and date | 3.5.1 02-Dec-2026 |
+| Version and date | 3.5.1 03-Dec-2026 |
 | Disclosure restriction    |C1-Public |
 
 **This document applies to the following products**
@@ -76,7 +76,7 @@ Install [s-center 2](https://www.u-blox.com/en/product/s-center) or any serial t
 | Step | Command | Expected Response |
 |------|---------|------------------|
 | 1 | `AT` | `OK` |
-| 2 | `ATI` | Module information |
+| 2 | `ATI9` | Application version and unique identifier |
 | 3 | `AT+GMI` | `u-blox` |
 | 4 | `AT+GMM` | `NORA-B26` |
 | 5 | `AT+GMR` | Software version |
@@ -114,7 +114,7 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 |:-----------------|:------------------|
 |Chipset | Nordic nRF54L10 |
 |Radio | Bluetooth Low Energy 6.0 with Coded PHY (Long Range), Extended Advertising |
-|Bluetooth Qualification | Declaration ID: [TBD](https://qualification.bluetooth.com) QDID: [TBD](https://qualification.bluetooth.com) Qualification date: TBD NORA-B26 listing date: TBD |
+|Bluetooth Qualification | Design Number (DN): Q364310, Core-Controller Configuration qualified against Bluetooth Core 6.0. Qualification date: 2025-08-05. See the [NORA-B2 data sheet](https://content.u-blox.com/sites/default/files/documents/NORA-B2-u-connectXpress_DataSheet_UBXDOC-465451970-4608.pdf) |
 |BLE Central connections |6 Peripherals connected |
 |BLE Peripheral connections|2 Central connected |
 |BLE Link key storage    |30 Devices. The keys that are the least used are removed first when storage is full |
@@ -139,7 +139,7 @@ URCs are sent by the module without a preceding command and can arrive at any ti
 | Area | URCs |
 |------|------|
 | System | `+STARTUP` |
-| Bluetooth | `+UEBTC` (connected), `+UEBTDC` (disconnected), `+UEBTB` (bond), `+UEBTUC` (user confirmation) |
+| Bluetooth | `+UEBTC` (connected), `+UEBTDC` (disconnected), `+UEBTB` (bond), `+UEBTUC` (user confirmation), `+UEBTBGD` (background discovery) |
 | SPS | `+UESPSC`, `+UESPSDC`, `+UESPSDA` (data available), `+UESPSDS` (string data), `+UESPSDB` (binary data) |
 
 # Bluetooth use cases
@@ -198,8 +198,8 @@ NORA-B26 operates as a Peripheral and GATT server that sends notifications. It w
 | 4 | Activate the GATT service           | `AT+UBTGSA`  | `OK` |
 | 5 | Wait for an incoming connection                |  | `+UEBTC:0,BBBBBBBBBBBBp` |
 | 6 | Read the MTU of the connection (optional) | `AT+UBTCST=0,3` | `+UBTCST:3,247` |
-| 7 | Read the role of the connection (optional)| `AT+UBTCST=0,7` | `+UBTCST:7,1` |
-| 8 | Send notifications using the value handle | `AT+UBTGNS=0,14,60` `AT+UBTGNS=0,14,61` `AT+UBTGNS=0,14,62` | `OK` |
+| 7 | Read the role of the connection (optional)| `AT+UBTCST=0,7` | `+UBTCST:7,2` |
+| 8 | Send notifications using the value handle from step 3 | `AT+UBTGNS=0,30,60` `AT+UBTGNS=0,30,61` `AT+UBTGNS=0,30,62` | `OK` |
 
 ## Bluetooth SPS use cases
 
@@ -280,7 +280,45 @@ The examples in this chapter use the default Bluetooth LE advertising interval, 
 | Non-connectable extended advertising | `AT+UBTADE=<index>,<adv_data>,<ext_adv_type>` | `<ext_adv_type>` `0` connectable (default), `1` non-connectable. Custom data is up to 226 bytes for connectable and 229 bytes for non-connectable advertising |
 | Extended advertising interval | `AT+UBTAES=<index>,<min>,<max>` | Interval in units of 0.625 ms, range 32..16384 (defaults 1600 and 2000) |
 | Multi-connection legacy advertising | `AT+UBTAL=<max_connection>` | The advertisement restarts after each accepted connection until `<max_connection>` (1..2) peripheral connections are reached |
-| Discovery data filter | `AT+UBTDFD=<index>,<ad_type>,<data_filter>` | Up to 10 filters (index 0..9, pattern up to 10 bytes). Used when discovery is started with discovery type `data_filter` |
+
+## Bluetooth discovery
+
+`AT+UBTD` scans for advertising devices and reports each one as `+UBTD:<bd_addr>,<rssi>,<device_name>,<data_type>,<data>`. `<data_type>` is `0` for scan response data and `1` for advertise data; `<data>` is the complete data in hex. The Central role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
+
+`AT+UBTD=<discovery_type>[,<discovery_mode>[,<discovery_length>]]`
+
+| Parameter | Values |
+|-----------|--------|
+| `discovery_type` | `0` all devices, a device can be reported several times; `1` all devices, each device once; `2` only devices that match a data filter, a device can be reported several times; `3` only devices that match a data filter, each device once |
+| `discovery_mode` | `0` active (default), `1` passive, no scan response data is received |
+| `discovery_length` | 10..40000 ms (default 5000) |
+
+### Discovery data filter
+
+`AT+UBTDFD=<data_filter_index>,<ad_type>,<data_filter>` configures up to 10 filters (index 0..9) that are used by discovery types `2` and `3`. `<ad_type>` is the advertising data type as a decimal number, for example `9` for the Complete Local Name or `255` for Manufacturer Specific Data. `<data_filter>` is a pattern of up to 10 bytes in hex that is matched within the data of that type. A device is reported when it matches one of the filters. Read the filters with `AT+UBTDFD?` and store them with `AT&W`.
+
+| Nr| Instructions | AT command | AT event |
+|---|--------------|------------|----------|
+| 1 | Report only devices with `Sensor` (`53656E736F72`) in the Complete Local Name | `AT+UBTDFD=0,9,53656E736F72` | `OK` |
+| 2 | Discover with the data filter, each device once | `AT+UBTD=3` | `+UBTD:AAAAAAAAAAAAp,-52,"Sensor-1",0,090953656E736F722D31` |
+
+### Background discovery
+
+`AT+UBTBGD` starts a discovery that runs until it is stopped with `AT+UBTBGDS`. Found devices are reported with the `+UEBTBGD` event, which has the same format as the `+UBTD` response.
+
+`AT+UBTBGD=<discovery_type>[,<discovery_mode>[,<output_events>]]` uses the same `<discovery_type>` and `<discovery_mode>` as `AT+UBTD`. `<output_events>` is `1` to report the found devices or `0` for no events. `AT+UBTBGD?` returns `+UBTBGD:0` when background discovery is not active, otherwise `+UBTBGD:1,<discovery_type>,<discovery_mode>,<output_events>,<connect_to_directed_advertisements>`.
+
+| Nr| Instructions | AT command | AT event |
+|---|--------------|------------|----------|
+| 1 | Start background discovery with the data filter, each device once, active, with events | `AT+UBTBGD=3,0,1` | `OK` |
+| 2 | A device that matches the filter is found | | `+UEBTBGD:AAAAAAAAAAAAp,-52,"Sensor-1",0,090953656E736F722D31` |
+| 3 | Stop background discovery | `AT+UBTBGDS` | `OK` |
+
+| Scan setting | Command | Description |
+|--------------|---------|-------------|
+| Scan interval | `AT+UBTSS0=<scan_interval>` | Units of 0.625 ms, 16..16384 (default 160). Must be at least the scan window |
+| Scan window | `AT+UBTSS1=<scan_window>` | Units of 0.625 ms, 16..16384 (default 128) |
+| Connect to directed advertisements | `AT+UBTSS2=<connect_to_directed_adv>` | `1` connects to directed advertisements during scanning, `0` (default) does not. Stored with `AT&W`. With `<output_events>` `0` the background discovery only connects to directed advertisements and reports no devices |
 
 ## Bluetooth security
 
@@ -333,6 +371,7 @@ The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecti
 ## Light sleep
 
 `AT+UPMS` puts the module in light sleep. The Bluetooth connections are kept. The host keeps receiving events, but the module does not respond to AT commands. On a connection event the module wakes up, sends the URC and goes back to sleep.
+
 | Nr | Instructions | AT command |
 |----|--------------|------------|
 | 1 | Enter light sleep | `AT+UPMS` |
@@ -342,7 +381,8 @@ The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecti
 
 Deep sleep is the most efficient power level and almost like a power off; no radio communication is possible.
 
-- Enter deep sleep with `AT+UPMDS` or `AT+UPMDS=<wakeup_mode>`.- `<wakeup_mode>` selects how the module wakes up: `0` pull the module wake-up pin low (default), `1` module reset pin, `2` module UART RX pin. See the data sheet for the pins.
+- Enter deep sleep with `AT+UPMDS` or `AT+UPMDS=<wakeup_mode>`.
+- `<wakeup_mode>` selects how the module wakes up: `0` pull the module wake-up pin low (default), `1` module reset pin, `2` module UART RX pin. See the data sheet for the pins.
 - After wake-up the module is in the same state as after a reset.
 
 # Send and receive data
@@ -351,7 +391,7 @@ NORA-B26 supports three ways to exchange data:
 
 | Mode | Characters | Typical use |
 |------|------------|-------------|
-| **String mode** | Printable ASCII (`0x21-0x7E`, `0xA1-0xFF`) | Text, JSON, XML, NMEA |
+| **String mode** | Displayable ISO 8859-1 characters; other bytes with escape sequences | Text, JSON, XML, NMEA |
 | **Binary mode** | Full byte range (`0x00-0xFF`) | Files, certificates, binary protocols |
 | **Transparent mode** | Full byte range (`0x00-0xFF`) | Serial cable replacement, highest throughput |
 
@@ -359,7 +399,7 @@ Received data is delivered in one of two ways: in **buffered mode** (default) a 
 
 ## String mode
 
-String parameters are enclosed in double quotes. Use the escape sequences `\"` (double quote), `\\` (backslash), `\r`, `\n`, `\t`, `\0` (null) and `\xHH` (any byte).
+String parameters are enclosed in double quotes. Use the escape sequences `\"` (double quote), `\\` (backslash), `\r`, `\n`, `\t`, `\b`, `\0` (null) and `\xHH` (any byte).
 
 `AT+USPSRM=<receive_mode>`: `0` buffered mode (`+UESPSDA`), `1` direct string mode (`+UESPSDS`).
 
@@ -392,7 +432,7 @@ Transparent mode (TM) turns NORA-B26 into a bridge that forwards all UART data t
 - All UART data is sent unmodified. Return to command mode with the escape sequence `+++` (no line ending), after at least 1 second without data before and after the sequence. The timing can be changed with `AT+UTMES=<pre_timeout>,<post_timeout>,<escape_timeout>` (defaults 1000, 1000 and 200 ms; the escape character is set with `ATS2`).
 - A partial escape sequence is not transmitted to the peer until another character is sent (known limitation).
 
-`AT+UTM=<link_type>,<handle>` enters transparent mode on an existing connection: `<link_type>` `0` SPS, `1` TCP socket, `2` UDP socket; `<handle>` is the connection or socket handle.
+`AT+UTM=<link_type>,<handle>` enters transparent mode on an existing connection: `<link_type>` is `0` for an SPS link; `<handle>` is the connection handle.
 
 ```text
 AT+UTM=0,0                        // SPS connection 0
@@ -419,6 +459,8 @@ Persistent transparent mode (TMP) enters transparent mode automatically at start
 | 5 | Exit to AT mode when needed | `+++` | `OK` |
 
 If the connection fails at startup the module stays in AT mode. Clear the configuration with `AT+UTMPC`, `AT&W` and `AT+CPWROFF`.
+
+**Persistent links without transparent mode:** a persistent link can also be used in AT mode. `AT+UBTP=<bd_addr>,<connect_sps>` stores one Bluetooth link (configuration id 200) that the module sets up at startup and reconnects automatically; `<connect_sps>` `1` also connects SPS. List it with `AT+UBTPL?` (`+UBTPL:<config_id>,<bd_addr>,<connect_sps>`) and remove it with `AT+UBTPR=<config_id>`, which also disconnects the link. Store the changes with `AT&W` and restart with `AT+CPWROFF`.
 
 # Binary data
 
