@@ -1555,6 +1555,8 @@ success = ublox_firmware_update("COM3", "NORA-W36X-SW-3.5.1-<build>.bin", 300000
 
 # u-connectClient host library
 
+![NORA-W36 with the u-connectClient host library](images/u-connect-client.svg)
+
 [u-blox/u-connectClient](https://github.com/u-blox/u-connectClient) is an AT client in C for the host. It sends the AT commands, parses the responses and delivers URCs as callbacks, so the host application calls functions instead of handling AT strings. It has two levels:
 
 - **uAtClient API** ([inc/](https://github.com/u-blox/u-connectClient/tree/master/inc)) — AT command transport, response parsing and URC dispatch.
