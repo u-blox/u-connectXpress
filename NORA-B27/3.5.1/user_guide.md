@@ -17,7 +17,7 @@ and describes how the products can be configured for Bluetooth Low Energy use ca
 | :------------ | ---------------- |
 | Subtitle    |  Stand-alone Bluetooth LE modules             |
 | Document type | User guide |
-| Version and date | 3.5.1 02-Dec-2026 |
+| Version and date | 3.5.1 03-Dec-2026 |
 | Disclosure restriction    |C1-Public |
 
 **This document applies to the following products**
@@ -76,7 +76,7 @@ Install [s-center 2](https://www.u-blox.com/en/product/s-center) or any serial t
 | Step | Command | Expected Response |
 |------|---------|------------------|
 | 1 | `AT` | `OK` |
-| 2 | `ATI` | Module information |
+| 2 | `ATI9` | Application version and unique identifier |
 | 3 | `AT+GMI` | `u-blox` |
 | 4 | `AT+GMM` | `NORA-B27` |
 | 5 | `AT+GMR` | Software version |
@@ -113,7 +113,7 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 |:-----------------|:------------------|
 |Chipset | Nordic nRF54L05 |
 |Radio | Bluetooth Low Energy 6.0 with Coded PHY (Long Range), Extended Advertising |
-|Bluetooth Qualification | Declaration ID: [TBD](https://qualification.bluetooth.com) QDID: [TBD](https://qualification.bluetooth.com) Qualification date: TBD NORA-B27 listing date: TBD |
+|Bluetooth Qualification | Design Number (DN): Q364310, Core-Controller Configuration qualified against Bluetooth Core 6.0. Qualification date: 2025-08-05. See the [NORA-B2 data sheet](https://content.u-blox.com/sites/default/files/documents/NORA-B2-u-connectXpress_DataSheet_UBXDOC-465451970-4608.pdf) |
 |BLE Peripheral connections|1 Central connected |
 |BLE Link key storage    |10 Devices. The keys that are the least used are removed first when storage is full |
 |Data transfer modes | Buffer Mode (event and read data), Direct Mode (data in event), Transparent mode (like serial port cable replacement). Buffer Mode is Default, Transparent mode only supports one link. Transparent Mode has highest throughput, then Direct Mode and then Buffer Mode |
@@ -181,8 +181,8 @@ NORA-B27 operates as a Peripheral and GATT server that sends notifications. It w
 | 4 | Activate the GATT service           | `AT+UBTGSA`  | `OK` |
 | 5 | Wait for an incoming connection                |  | `+UEBTC:0,BBBBBBBBBBBBp` |
 | 6 | Read the MTU of the connection (optional) | `AT+UBTCST=0,3` | `+UBTCST:3,247` |
-| 7 | Read the role of the connection (optional)| `AT+UBTCST=0,7` | `+UBTCST:7,1` |
-| 8 | Send notifications using the value handle | `AT+UBTGNS=0,14,60` `AT+UBTGNS=0,14,61` `AT+UBTGNS=0,14,62` | `OK` |
+| 7 | Read the role of the connection (optional)| `AT+UBTCST=0,7` | `+UBTCST:7,2` |
+| 8 | Send notifications using the value handle from step 3 | `AT+UBTGNS=0,30,60` `AT+UBTGNS=0,30,61` `AT+UBTGNS=0,30,62` | `OK` |
 
 ## Bluetooth SPS use cases
 
@@ -267,6 +267,7 @@ The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecti
 ## Light sleep
 
 `AT+UPMS` puts the module in light sleep. The Bluetooth connections are kept. The host keeps receiving events, but the module does not respond to AT commands. On a connection event the module wakes up, sends the URC and goes back to sleep.
+
 | Nr | Instructions | AT command |
 |----|--------------|------------|
 | 1 | Enter light sleep | `AT+UPMS` |
@@ -276,7 +277,8 @@ The Peripheral role must be enabled, see [Selecting the Bluetooth role](#selecti
 
 Deep sleep is the most efficient power level and almost like a power off; no radio communication is possible.
 
-- Enter deep sleep with `AT+UPMDS` or `AT+UPMDS=<wakeup_mode>`.- `<wakeup_mode>` selects how the module wakes up: `0` pull the module wake-up pin low (default), `1` module reset pin, `2` module UART RX pin. See the data sheet for the pins.
+- Enter deep sleep with `AT+UPMDS` or `AT+UPMDS=<wakeup_mode>`.
+- `<wakeup_mode>` selects how the module wakes up: `0` pull the module wake-up pin low (default), `1` module reset pin, `2` module UART RX pin. See the data sheet for the pins.
 - After wake-up the module is in the same state as after a reset.
 
 # Send and receive data
@@ -285,7 +287,7 @@ NORA-B27 supports three ways to exchange data:
 
 | Mode | Characters | Typical use |
 |------|------------|-------------|
-| **String mode** | Printable ASCII (`0x21-0x7E`, `0xA1-0xFF`) | Text, JSON, XML, NMEA |
+| **String mode** | Displayable ISO 8859-1 characters; other bytes with escape sequences | Text, JSON, XML, NMEA |
 | **Binary mode** | Full byte range (`0x00-0xFF`) | Files, certificates, binary protocols |
 | **Transparent mode** | Full byte range (`0x00-0xFF`) | Serial cable replacement, highest throughput |
 
@@ -293,7 +295,7 @@ Received data is delivered in one of two ways: in **buffered mode** (default) a 
 
 ## String mode
 
-String parameters are enclosed in double quotes. Use the escape sequences `\"` (double quote), `\\` (backslash), `\r`, `\n`, `\t`, `\0` (null) and `\xHH` (any byte).
+String parameters are enclosed in double quotes. Use the escape sequences `\"` (double quote), `\\` (backslash), `\r`, `\n`, `\t`, `\b`, `\0` (null) and `\xHH` (any byte).
 
 `AT+USPSRM=<receive_mode>`: `0` buffered mode (`+UESPSDA`), `1` direct string mode (`+UESPSDS`).
 
@@ -326,7 +328,7 @@ Transparent mode (TM) turns NORA-B27 into a bridge that forwards all UART data t
 - All UART data is sent unmodified. Return to command mode with the escape sequence `+++` (no line ending), after at least 1 second without data before and after the sequence. The timing can be changed with `AT+UTMES=<pre_timeout>,<post_timeout>,<escape_timeout>` (defaults 1000, 1000 and 200 ms; the escape character is set with `ATS2`).
 - A partial escape sequence is not transmitted to the peer until another character is sent (known limitation).
 
-`AT+UTM=<link_type>,<handle>` enters transparent mode on an existing connection: `<link_type>` `0` SPS, `1` TCP socket, `2` UDP socket; `<handle>` is the connection or socket handle.
+`AT+UTM=<link_type>,<handle>` enters transparent mode on an existing connection: `<link_type>` is `0` for an SPS link; `<handle>` is the connection handle.
 
 ```text
 AT+UTM=0,0                        // SPS connection 0
