@@ -126,6 +126,10 @@ For the AT command syntax see the [NORA-B26 AT command manual](https://github.co
 
 # AT command interface
 
+![NORA-B26 AT commands, responses and URCs](images/at-command-flow.svg)
+
+The host sends an AT command and the module answers with an optional response line and a final result (`OK` or `ERROR`). A URC (event) is sent by the module on its own, here when SPS data has arrived.
+
 ## Responses and error codes
 
 Every AT command ends with `OK` or `ERROR`. Enable extended error reporting with `AT+USYEE=1` to receive `ERROR:<code>`, or read the code of the last failed command with `AT+USYEC?`, see [Error codes](#error-codes).
@@ -283,6 +287,8 @@ The examples in this chapter use the default Bluetooth LE advertising interval, 
 
 ## Bluetooth discovery
 
+![NORA-B26 Bluetooth discovery](images/bt-discovery.svg)
+
 `AT+UBTD` scans for advertising devices and reports each one as `+UBTD:<bd_addr>,<rssi>,<device_name>,<data_type>,<data>`. `<data_type>` is `0` for scan response data and `1` for advertise data; `<data>` is the complete data in hex. The Central role must be enabled, see [Selecting the Bluetooth role](#selecting-the-bluetooth-role).
 
 `AT+UBTD=<discovery_type>[,<discovery_mode>[,<discovery_length>]]`
@@ -321,6 +327,8 @@ The examples in this chapter use the default Bluetooth LE advertising interval, 
 | Connect to directed advertisements | `AT+UBTSS2=<connect_to_directed_adv>` | `1` connects to directed advertisements during scanning, `0` (default) does not. Stored with `AT&W`. With `<output_events>` `0` the background discovery only connects to directed advertisements and reports no devices |
 
 ## Bluetooth security
+
+![NORA-B26 Bluetooth security](images/bt-security.svg)
 
 Pairing establishes an encrypted link between two devices. Bonding stores the exchanged keys so that the peers can reconnect securely.
 
@@ -425,6 +433,8 @@ Use binary mode for files and binary protocols. See [Binary data](#binary-data) 
 `{binary_data}` is the 3-byte header `01 <lenMSB> <lenLSB>` followed by the raw payload. Read example: `AT+USPSRB=0,19` returns `+USPSRB:0` + `01 00 13` + 19 raw payload bytes.
 
 ## Transparent mode overview
+
+![NORA-B26 in transparent mode](images/transparent-mode.svg)
 
 Transparent mode (TM) turns NORA-B26 into a bridge that forwards all UART data to a remote device without AT command processing, like the data mode of legacy u-blox short range products. It works with SPS (Bluetooth LE) connections.
 
