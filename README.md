@@ -50,13 +50,15 @@ Binaries can be found under releases:
 
 <!-- shiplog:NORA-W36 -->
 
-**Latest Version:** 3.5.1 (2026-11-03)
+**Latest Version:** 3.6.0 (2026-12-04)
 
-[![NORA-W36 Latest](https://img.shields.io/static/v1?label=NORA-W36&message=3.5.1&color=green&logo=u-blox&logoColor=white)](https://github.com/u-blox/u-connectXpress/releases/tag/NORA-W36-3.5.1)
+[![NORA-W36 Latest](https://img.shields.io/static/v1?label=NORA-W36&message=3.6.0&color=green&logo=u-blox&logoColor=white)](https://github.com/u-blox/u-connectXpress/releases/tag/NORA-W36-3.6.0)
 
-- **[AT Commands Manual](NORA-W36/3.5.1/at_commands.md)**
+- **[User Guide](NORA-W36/3.6.0/user_guide.md)**
 
-- **[Error Codes](NORA-W36/3.5.1/error_codes.md)**
+- **[AT Commands Manual](NORA-W36/3.6.0/at_commands.md)**
+
+- **[Error Codes](NORA-W36/3.6.0/error_codes.md)**
 
 - **[Changelog](NORA-W36/CHANGELOG-NORA-W36.md)**
 
