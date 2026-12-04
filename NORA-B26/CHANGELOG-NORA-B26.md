@@ -5,11 +5,20 @@ This includes new features, behavior changes, bug fixes, and known limitations t
 For a detailed list of added or changed AT commands see at_commands_changes.md
 This project adheres to Semantic Versioning (MAJOR.MINOR.PATCH).
 
-# [3.5.1] - 2026-11-03
+# [3.6.0] - 2026-12-04
 ### Improvements
+- Bluetooth: Added fixed passkey support (`AT+UBTFPK`). (UCS_DEV_2-1739)
 ### Changed behavior
+- Bluetooth: `AT+UBTP` no longer activates the persistent link before `AT+UBTC` or a restart.
 ### Fixed
 - Power: Fixed increased power consumption during sleep introduced in version 3.5.0.
+- SPS: An SPS link could not be connected again after the remote central was reset while
+data was being sent, until the module was restarted. (UCS2-1748)
+- SPS: Reading data in buffered mode (`AT+USPSRB`, `AT+USPSRS`) could restart the module with an
+assert, and `+UESPSDA` could stop being sent.
+- Bluetooth: Starting and stopping background discovery (`AT+UBTBGD`) could crash the module.
+- Bluetooth: Discovery without duplicates (`AT+UBTD`, `AT+UBTBGD`) could report the same device
+more than once.
 
 ### Known limitations
 - Bluetooth: GATT read/write with authentication fails if bond not pre-established (UCS_DEV_2-851)
@@ -17,6 +26,8 @@ This project adheres to Semantic Versioning (MAJOR.MINOR.PATCH).
 - SPS: Some SPS data sent in persistent mode will be lost when remote disconnects. Data sent over a persistent SPS link after the remote device stops acking BLE data until local device receives a BLE disconnect will be  lost. The window of lost data will be the BLE supervision timeout if for example the remote device is reset. (UCS_DEV_2-1487)
 - Bluetooth: The longest advertisement data for extended advertisement is limited to 226 bytes. (UCS_DEV_2-1471)
 - Bluetooth: Only one advertisement can be activated at the same time (UCS_DEV_2-1470)
+
+
 
 ---
 
@@ -88,6 +99,8 @@ This project adheres to Semantic Versioning (MAJOR.MINOR.PATCH).
 - SPS: Some SPS data sent in persistent mode will be lost when remote disconnects. Data sent over a persistent SPS link after the remote device stops acking BLE data until local device receives a BLE disconnect will be  lost. The window of lost data will be the BLE supervision timeout if for example the remote device is reset. (UCS_DEV_2-1487)
 - Bluetooth: The longest advertisement data for extended advertisement is limited to 226 bytes. (UCS_DEV_2-1471)
 - Bluetooth: Only one advertisement can be activated at the same time (UCS_DEV_2-1470)
+
+---
 
 ## [3.0.1] 2025-08-13
 ### Improvements

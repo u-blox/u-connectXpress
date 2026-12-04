@@ -12,13 +12,13 @@ Binaries can be found under releases:
 
 <!-- shiplog:NORA-B26 -->
 
-**Latest Version:** 3.5.1 (2026-11-03)
+**Latest Version:** 3.6.0 (2026-12-04)
 
-[![NORA-B26 Latest](https://img.shields.io/static/v1?label=NORA-B26&message=3.5.1&color=green&logo=u-blox&logoColor=white)](https://github.com/u-blox/u-connectXpress/releases/tag/NORA-B26-3.5.1)
+[![NORA-B26 Latest](https://img.shields.io/static/v1?label=NORA-B26&message=3.6.0&color=green&logo=u-blox&logoColor=white)](https://github.com/u-blox/u-connectXpress/releases/tag/NORA-B26-3.6.0)
 
-- **[AT Commands Manual](NORA-B26/3.5.1/at_commands.md)**
+- **[AT Commands Manual](NORA-B26/3.6.0/at_commands.md)**
 
-- **[Error Codes](NORA-B26/3.5.1/error_codes.md)**
+- **[Error Codes](NORA-B26/3.6.0/error_codes.md)**
 
 - **[Changelog](NORA-B26/CHANGELOG-NORA-B26.md)**
 
