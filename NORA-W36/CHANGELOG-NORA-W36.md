@@ -4,11 +4,79 @@ This includes new features, behavior changes, bug fixes, and known limitations t
 For a detailed list of added or changed AT commands see at_commands_changes.md
 This project adheres to Semantic Versioning (MAJOR.MINOR.PATCH).
 
-# [3.5.1] - 2026-11-03
+# [3.6.0] - 2026-12-04
 ### Improvements
+
+- Wi-Fi: Added EAP-TTLS station authentication with MSCHAPv2 and PAP inner methods
+  over TLS 1.2, configurable with `AT+UWSSET`.
+- HTTP: Added automatic redirect following with absolute and relative `Location` headers,
+HTTPS support, a five-hop limit, switching to GET where required, and dropping user headers
+on cross-origin redirects.
+- HTTP: Added `AT+UHTCFRE` command to control redirect following globally, with persistence
+through `AT&W`.
+- Wi-Fi: The access point SSID can be hidden with the new optional `<hidden_ssid>` parameter of
+  `AT+UWAPCP`.
+- Bluetooth: Added `AT+UBTFPK` command to use a fixed passkey (0-999999) for BLE pairing
+  instead of a random one, for devices that cannot display a passkey. The setting can be stored
+  with `AT&W`. In fixed mode, `+UEBTUPD` is not sent and the passkey is never returned. (UCS_DEV_2-1739)
+- Wi-Fi: The access point address can be read with `AT+USYLA=2`, and a custom one can be set
+  with `AT+USYLA=2,<address>`.
+
 ### Changed behavior
+- HTTP: 301, 302, 303, 307 and 308 redirects are now followed by default. Use `AT+UHTCFRE=0` to
+receive the redirect response instead.
+- HTTP: `AT+UHTCRHAF` now reports errors when a header field cannot be added.
+- Wi-Fi: The `AT+UWAPCP?` read response has an added `<hidden_ssid>` parameter.
+- Wi-Fi: AP activation `AT+UWAPA` now requires a nonempty SSID. `AT+UWAPCP` accepts SSIDs of 1-32
+bytes and rejects empty values.
+- Wi-Fi: The access point now uses its own address, the station address + 1, as documented in
+the system integration manual. It used the station address before. (UCS2-1726)
+- Diagnostics: The `+UEDGI` iperf text output is removed; use the new `+UEDGIC` summary event
+instead. `AT+UDGI` no longer supports UDP client and bidirectional tests.
+- Bluetooth: `AT+UBTP` no longer activates the persistent link before `AT+UBTC` or a restart.
+
 ### Fixed
+- HTTP: Overlong host names are now rejected instead of writing beyond the host name buffer.
+- HTTP: Maximum-length request paths and custom header fields were not null-terminated.
+- HTTP: Status-line and response-header parsing could read beyond the received data.
+- HTTP: Malformed or overflowing chunk sizes are now rejected.
+- HTTP: Short or empty chunks could cause an out-of-bounds read when debug logging was enabled.
+- HTTP: Negative, overflowing or malformed response `Content-Length` values are now treated as an unknown body length.
+- HTTP: Fixed errors when reusing a custom request header across requests.
+- HTTP: Request header field names are now matched case-insensitively.
+- HTTP: Fixed requests hanging when socket writes stall.
+- HTTP: A successful connection could be reported as a timeout.
+- HTTP: Fixed invalid byte counts and response output when reading response headers fails
+(`AT+UHTCGH`).
+- HTTP: Fixed `ERROR` and a module restart with an assert when a binary request
+(`AT+UHTCRPOB`, `AT+UHTCRPUB`) took more than 5 s to connect (UCS2-1758).
+- SPS: An SPS link could not be connected again after the remote central was reset while
+data was being sent, until the module was restarted. (UCS2-1748)
 - Power: Fixed increased power consumption during sleep introduced in version 3.5.0.
+- Power: With power save level 1 (`AT+UPMPSL`), Wi-Fi station connections could fail, and the
+module could then hang until the watchdog restarted it.
+- Wi-Fi: Enterprise connections could occasionally hang for 60 s and then fail.
+- Wi-Fi: A connection could fail with `+UEWLD` reason 30 when the access point temporarily
+rejected the module, for example right after a module reset.
+- Wi-Fi: After roaming, a lost connection was only reconnected to the same access point.
+- Wi-Fi: A failed roaming switch sent neither `+UEWSRSC` nor `+UEWSRSF`.
+- Socket: `AT+USOL` on the port of a recently closed connection returned ERROR for about two
+minutes.
+- Socket: TLS writes and HTTPS uploads could fail on a congested connection.
+- Socket: Leaving transparent mode while data was being received could lose data or restart the
+module with an assert.
+- Socket: Repeated transparent mode sessions could use up the receive buffers, so incoming data
+stopped.
+- HTTP: After a connection timeout, the next request failed because it reused the unconnected
+socket.
+- HTTP: A failed connection or TLS handshake returned `ERROR` only after 10 s.
+- SPS: Reading data in buffered mode (`AT+USPSRB`, `AT+USPSRS`) could restart the module with an
+assert, and `+UESPSDA` could stop being sent.
+- Bluetooth: Starting and stopping background discovery (`AT+UBTBGD`) could crash the module.
+- Bluetooth: Discovery without duplicates (`AT+UBTD`, `AT+UBTBGD`) could report the same device
+more than once.
+- Bluetooth: While all three central connections were in use, a remote central could not connect
+to the module.
 
 ### Known limitations
 - Wi-Fi: Crash may occur when AP is brought down while station is associating (UCS_DEV_2-595)
@@ -20,6 +88,9 @@ This project adheres to Semantic Versioning (MAJOR.MINOR.PATCH).
 - Bluetooth: Only one advertisement can be activated at the same time (UCS_DEV_2-1470)
 - Security: TLS extension SNI (Server Name Identification) is not supported for EAP-TLS (UCS_DEV_2-1543)
 - Serial: UART baudrate 38400 bps not working (UCS_DEV_2-1622)
+- HTTP: Redirects from HTTPS to HTTP are not followed.
+- HTTP: Redirects are not followed when a raw custom header (`AT+UHTCRHCS`) is set.
+
 
 ---
 
@@ -62,6 +133,8 @@ This project adheres to Semantic Versioning (MAJOR.MINOR.PATCH).
 - Bluetooth: Only one advertisement can be activated at the same time (UCS_DEV_2-1470)
 - Security: TLS extension SNI (Server Name Identification) is not supported for EAP-TLS (UCS_DEV_2-1543)
 - Serial: UART baudrate 38400 bps not working (UCS_DEV_2-1622)
+
+---
 
 # [3.4.1] - 2026-05-27
 ### Improvements
