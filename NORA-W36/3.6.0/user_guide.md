@@ -17,13 +17,13 @@ and describes how the products can be configured for Wi-Fi and Bluetooth Low Ene
 | :------------ | ---------------- |
 | Subtitle    |  Stand-alone multiradio modules             |
 | Document type | User guide |
-| Version and date | 3.5.1 03-Dec-2026 |
+| Version and date | 3.6.0 05-Dec-2026 |
 | Disclosure restriction    |C1-Public |
 
 **This document applies to the following products**
 | Product name    |  Software version |
 | :------------ | ---------------- |
-| NORA-W36 series    |  3.5.1|
+| NORA-W36 series    |  3.6.0|
 
 **Disclaimer**
 u-blox or third parties may hold intellectual property rights in the products, names, logos, and designs included in this document. Copying, reproduction, or modification of this document or any part thereof is only permitted with the express written permission of u-blox. Disclosure to third parties is permitted for clearly public documents only.
@@ -36,12 +36,18 @@ This document describes how to set up and use u-blox short range stand-alone mod
 Several u-blox short range stand-alone modules support open software variants; see the system integration manuals for the available options.
 For older generation modules like ODIN-W2, NINA-W15 and ANNA-B1, the [u-connectXpress user guide](https://www.u-blox.com/docs/UBX-16024251) describes the functionality of these modules.
 
-## What's new in 3.5.1
+## What's new in 3.6.0
 
 For the complete list of fixes and known limitations see the
 [CHANGELOG-NORA-W36.md](https://github.com/u-blox/u-connectXpress/blob/main/NORA-W36/CHANGELOG-NORA-W36.md).
 
-- **Power** — Fixed increased power consumption during sleep introduced in version 3.5.0.
+- **Wi-Fi** ? EAP-TTLS station security with MSCHAPv2 or PAP inner authentication (`AT+UWSSET`), see [Wi-Fi EAP-TTLS enterprise security](#wi-fi-eap-ttls-enterprise-security).
+- **HTTP** ? 301, 302, 303, 307 and 308 redirects are now followed automatically and this is enabled by default. `AT+UHTCFRE=0` returns the redirect response instead, see [HTTP redirects](#http-redirects).
+- **Wi-Fi** ? The access point SSID can be hidden with the new `<hidden_ssid>` parameter of `AT+UWAPCP`. The access point now uses its own MAC address (station address + 1), readable with `AT+USYLA=2`.
+- **Bluetooth** ? Fixed passkey for BLE pairing (`AT+UBTFPK`), see [Bluetooth security](#bluetooth-security).
+- **GPIO** ? Free module pins can be used as GPIO, see [GPIO](#gpio).
+- **Changed behavior** ? `+UESOIC` now reports `<listening_socket_handle>,<remote_ip>,<socket_handle>`. The `+UEDGI` iperf text output is replaced by the `+UEDGIC` summary event; UDP client and bidirectional iperf tests are no longer supported. `AT+UBTP` no longer activates the persistent link before `AT+UBTC` or a restart.
+- **Fixed** ? HTTP robustness fixes (header and chunk parsing, stalled writes, binary request timeout), increased sleep current from 3.5.0, Wi-Fi connection failures with power save level 1 and with enterprise networks, SPS reconnection after a remote reset.
 
 ## Product description
 
@@ -135,7 +141,7 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 
 ## NORA-W36 capabilities
 
-|u-connectXpress Features |Capability in 3.5.1 |
+|u-connectXpress Features |Capability in 3.6.0 |
 |:-----------------|:------------------|
 |Chipset | Realtek RTL8720DF |
 |Multiradio | Bluetooth Low Energy 5.3 Wi-Fi 4 dual band 2,4 and 5 GHz |
@@ -156,19 +162,19 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 |HTTP body size | Rides on TCP (1460 bytes link MTU); up to 1000 bytes per AT string call (`AT+UHTCRPOS`, `AT+UHTCGBS`), 2048 bytes per AT binary read (`AT+UHTCGBB`). Binary POST/PUT (`AT+UHTCRPOB`, `AT+UHTCRPUB`) is streamed in successive calls up to the configured Content-Length |
 |MQTT message size | Rides on TCP (1460 bytes link MTU); up to 1000 bytes per AT string call (`AT+UMQPS`), 5000 bytes per AT binary call (`AT+UMQPB`, `AT+UMQRB`) |
 
-|u-connectXpress MQTT client |Versions in 3.5.1|
+|u-connectXpress MQTT client |Versions in 3.6.0|
 |:----------------|:------------------|
 |MQTT version | 3.1.1 |
 |MQTT capabilities | Publish, Subscribe, TLS, QoS, Testament and Last will |
 |MQTT maximum packets size | 5k (5000) bytes for Publish and Subscribe packets |
 
-|u-connectXpress Enterprise security | Capability in 3.5.1|
+|u-connectXpress Enterprise security | Capability in 3.6.0|
 |:-----------------|:------------------|
 |PEAP Authentication method | PEAPv0 with EAP-MSCHAPv2 |
 |EAP Authentication method | EAP Transport Layer Security (EAP-TLS) |
 |EAP-TLS certificate key size supported | 2048 and 4096 bits |
 
-|u-connectXpress TLS feature | TLS capability in 3.5.1|
+|u-connectXpress TLS feature | TLS capability in 3.6.0|
 |:-----------------|:------------------|
 |TLS version | TLS 1.2 and TLS 1.3 |
 |TLS max number of connections | 1 |
@@ -179,7 +185,7 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 |TLS certificates | Up to 8 certifications (or certificate chains) can be stored. Certificates can be maximum 15360 bytes. |
 |TLS Extensions | Server name (SNI) Max fragment length: 4096 (4) |
 
-For the AT command syntax see the [NORA-W36 AT command manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-W36/3.5.1/at_commands.md).
+For the AT command syntax see the [NORA-W36 AT command manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-W36/3.6.0/at_commands.md).
 
 # AT command interface
 
@@ -209,9 +215,9 @@ URCs are sent by the module without a preceding command and can arrive at any ti
 
 # Bluetooth use cases
 
-The default Bluetooth configuration of NORA-W36 (3.5.1):
+The default Bluetooth configuration of NORA-W36 (3.6.0):
 
-|u-connectXpress BLE default values | 3.5.1 |
+|u-connectXpress BLE default values | 3.6.0 |
 |:----------------|:-----------------|
 |BLE Mode default |**ON**, Central and Peripheral (Mode = 3) |
 |BLE Legacy Advertising default    |**OFF**, enable with `AT+UBTAL` |
@@ -395,6 +401,7 @@ Pairing establishes an encrypted link between two devices. Bonding stores the ex
 - `AT+UBTBSM=<mode>` — set the minimum security mode required for bonding
 - `AT+UBTBDL` — list bonded devices
 - `AT+UBTUB=<bd_addr>` — delete a stored bond
+- `AT+UBTFPK=1,<passkey>` — use a fixed passkey (0..999999) instead of a random one, for devices that cannot display a passkey. `+UEBTUPD` is then not sent and the passkey is never returned; `AT+UBTFPK=0` selects a random passkey again (default). The setting can be stored with `AT&W`. A fixed passkey reduces pairing security
 
 Bluetooth security is disabled by default and must be configured before use.
 
@@ -510,6 +517,31 @@ NORA-W36 connects as a Wi-Fi station using EAP-TLS. The CA certificate, client c
 | 5 | Wait for the Wi-Fi link                  |                                   | `+UEWLU:0,BBBBBBBBBBBB,6` |
 | 6 | Wait for the network interface                |                                   | `+UEWSNU` |
 
+## Wi-Fi EAP-TTLS enterprise security
+
+![NORA-W36 as Wi-Fi station with enterprise security](images/wi-fi-enterprise.svg)
+
+NORA-W36 connects as a Wi-Fi station using EAP-TTLS over TLS 1.2 with MSCHAPv2 or PAP inner authentication. Only the CA certificate is needed, no client certificate or key. Upload it first, see [Certificate management](#certificate-management).
+
+| Nr| Instructions                              | AT command                        | AT event              |
+|---|-------------------------------------------|-----------------------------------|------------------------------|
+| 1 | Write the CA certificate using [binary data](#simple-binary-data-example) | `AT+USECUB=0,"ca.pem"{binary_content}` **Note**: Brackets { } should NOT be sent | `OK` |
+| 2 | Set the SSID                  | `AT+UWSCP=0,"NORA-W36 Access Point"`               | `OK` |
+| 3 | Set EAP-TTLS with MSCHAPv2, server name check and an anonymous outer identity | `AT+UWSSET=0,1,0,"ttls_user","ttls_password","ca.pem","radius.example.com","anonymous"` | `OK` |
+| 4 | Connect                     | `AT+UWSC=0`                         | `OK` |
+| 5 | Wait for the Wi-Fi link                  |                                   | `+UEWLU:0,BBBBBBBBBBBB,6` |
+| 6 | Wait for the network interface                |                                   | `+UEWSNU` |
+| 7 | Read the configuration (optional); the password is never returned | `AT+UWSS=0` | `+UWSS:0,4,1,0,"ttls_user","ca.pem","radius.example.com","anonymous"` |
+
+`AT+UWSSET=<wlan_handle>,<tls_version>,<ttls_inner_auth>,<username>,<password>,<ca_name>,<server_name>[,<anonymous_identity>]`
+
+- `<tls_version>`: only `1` (TLS 1.2) is supported.
+- `<ttls_inner_auth>`: `0` MSCHAPv2, `1` PAP.
+- `<username>` and `<password>`: 1..31 characters. The username can include a realm.
+- `<server_name>`: expected DNS name in the RADIUS server certificate, 0..253 characters. An empty string disables name matching; the server certificate chain is always verified against `<ca_name>`.
+- `<anonymous_identity>`: outer identity, 0..31 characters. Omitted or empty, the username is used as outer identity.
+- Send the command while the station is disconnected. The settings are stored with `AT&W`.
+
 ## Wi-Fi access point WPA2
 
 ![NORA-W36 as Wi-Fi access point](images/wi-fi-access-point.svg)
@@ -529,6 +561,8 @@ NORA-W36 operates as an Access Point with **WPA2 Personal** encryption (WPA3 is 
 | 9 | Deactivate the Access Point           |    `AT+UWAPD`        | `OK` |
 
 Once a station has joined, the module can open [TCP](#wi-fi-tcp-client) / [UDP](#wi-fi-udp-client) sockets, an [MQTT session](#mqtt-use-cases) or an [HTTP request](#http-and-https-use-cases) towards the station.
+
+**Hidden SSID:** `AT+UWAPCP=<ssid>[,<channel>[,<hidden_ssid>]]` with `<hidden_ssid>` `1` leaves the SSID out of beacons and broadcast probe responses; stations must know the SSID to connect, for example `AT+UWAPCP="NORA-W36 Access Point",6,1`. The SSID is 1..32 bytes and `AT+UWAPA` fails with an empty SSID. The Access Point uses its own MAC address, the station address + 1; read it with `AT+USYLA=2`.
 
 **Activate at startup:** send `AT+UWAPA`, `AT&W` and `AT+CPWROFF`. The Access Point state is stored in flash and the module activates the Access Point with the stored SSID and password at startup.
 
@@ -621,7 +655,7 @@ Some older TLS servers do not support the TLS extensions that are enabled by def
 
 NORA-W36 stores X.509 certificates and private keys in a flat namespace and binds them by name into each TLS-enabled service (HTTPS, MQTT over TLS, secure sockets, EAP-TLS).
 
-**Storage limits (NORA-W36 3.5.1, mbedTLS 3.6.4):**
+**Storage limits (NORA-W36 3.6.0, mbedTLS 3.6.4):**
 
 - Maximum **8** credentials stored simultaneously (CAs, client certificates and private keys share the pool).
 - Maximum **15&nbsp;360 bytes** per credential (a single certificate **or** a PEM-concatenated chain).
@@ -711,6 +745,7 @@ All TLS-enabled commands take the same `<tls_version>` parameter:
 |----------|------------|---------|
 | EAP-TLS | `AT+UWSSE` | `AT+UWSSE=0,2,"ca.pem","client.pem","client.key"` |
 | PEAP | `AT+UWSSP` | `AT+UWSSP=0,2,"username","password"` |
+| EAP-TTLS (TLS 1.2 only) | `AT+UWSSET` | `AT+UWSSET=0,1,0,"username","password","ca.pem",""` |
 | TCP socket | `AT+USOTLS` | `AT+USOTLS=0,2,"ca.pem","client.pem","client.key"` |
 | MQTT | `AT+UMQTLS` | `AT+UMQTLS=0,2,"ca.pem","client.pem","client.key"` |
 | HTTP | `AT+UHTCTLS` | `AT+UHTCTLS=0,2,"ca.pem","client.pem","client.key"` |
@@ -831,6 +866,20 @@ NORA-W36 includes an HTTP/1.1 client with GET, POST, PUT and DELETE requests and
 - TLS is enabled for a session with `AT+UHTCTLS`. `<tls_version>` and the certificates are described in [TLS version configuration](#tls-version-configuration).
 - A request can have up to 10 custom header fields (`AT+UHTCRHAF`: name 1..30 and value 1..70 characters). `AT+UHTCRHCS` sets a complete custom header and `AT+UHTCRHCC` clears the header configuration.
 - String parameters use `\"` for a double quote, see [String mode](#string-mode).
+
+## HTTP redirects
+
+Automatic redirect following works and is **enabled by default**. 301, 302, 303, 307 and 308 responses are followed with absolute and relative `Location` headers, also to HTTPS, for up to five hops. The request is changed to GET where required, and user header fields are dropped on a redirect to another origin. `+UEHTCRS` reports only the final response of the chain, and `AT+UHTCDC` also cancels a redirect that is being followed.
+
+| Nr | Instructions | AT command | AT event |
+|---|---|---|---|
+| 1 | Read the setting (default `1`) | `AT+UHTCFRE?` | `+UHTCFRE:1` |
+| 2 | Return the redirect response and its headers instead of following the `Location` | `AT+UHTCFRE=0` | `OK` |
+| 3 | Keep the setting after a restart (optional) | `AT&W` | `OK` |
+
+The setting applies to all HTTP sessions and to subsequent requests.
+
+> **⚠ Behavior change in 3.6.0:** Redirects were not followed before. A host that handled 3xx responses itself must send `AT+UHTCFRE=0` to keep the old behavior.
 
 ## Simple HTTP get request
 
@@ -965,7 +1014,7 @@ If another device on the network already uses the hostname or a service instance
 | 3 | Enable the responder | `AT+UMDE=1` | `OK` |
 | 4 | From a host on the LAN: `ping nora-w36.local` | | reply from the module |
 | 5 | Advertise an HTTP service on TCP port 80 | `AT+UMDSA="_http",0,80,"NORA-W36 Sensor"` | `+UMDSA:0` `OK` |
-| 6 | Add TXT records to service `0` | `AT+UMDTRA=0,"path","/api"` `AT+UMDTRA=0,"fw","3.5.1"` | `OK` |
+| 6 | Add TXT records to service `0` | `AT+UMDTRA=0,"path","/api"` `AT+UMDTRA=0,"fw","3.6.0"` | `OK` |
 | 7 | List services and TXT records | `AT+UMDSL?` `AT+UMDTRL=0` | `+UMDSL:0,"_http",0,80,"NORA-W36 Sensor"` `+UMDTRL:0,"path","/api"` |
 | 8 | Remove the service | `AT+UMDSR=0` | `OK` |
 
@@ -1308,6 +1357,19 @@ int send_binary_data(int fd, const char *at_command, const uint8_t *payload, siz
 
 Usage: configure the port in raw 8N1 mode with `termios`, then call `send_binary_data(fd, "AT+USOWB=0", payload, payload_len)`.
 
+# GPIO
+
+Module pins that are not used by another function can be used as GPIO. `<module_pin>` is the module pin name, see the NORA-W36 data sheet. At most 4 pins can be configured at the same time.
+
+| Command | Description |
+|---------|-------------|
+| `AT+UGPIOC=<module_pin>,<gpio_mode>` | Configure the pin: `0` disabled (default), `1` push-pull output, `2` open drain output, `3` input, `4` input with pull-up, `5` input with pull-down. `AT+UGPIOC?` lists all pins that can be used as GPIO |
+| `AT+UGPIOW=<module_pin>,<pin_level>` | Set the level of an output: `0` low, `1` high. An output starts at the level set here, low by default |
+| `AT+UGPIOR=<module_pin>` | Read the level of a pin, response `+UGPIOR:<module_pin>,<pin_level>` |
+| `AT+UGPIOE=<module_pin>,<gpio_event>[,<event_trigger>]` | Send `+UEGPIO:<module_pin>,<pin_level>` when an input changes. `<gpio_event>`: `0` none, `1` rising, `2` falling, `3` both edges (not supported by all products). `<event_trigger>`: `0` once (default), `1` on every edge |
+
+Changing the mode of a pin clears its input event. Edges that come faster than the URCs can be sent are merged.
+
 # Diagnostic tools
 
 ## Network status
@@ -1327,38 +1389,34 @@ Usage: configure the port in raw 8N1 mode with `termios`, then call `send_binary
 
 ## Iperf performance testing
 
-NORA-W36 supports Iperf version 2 as TCP or UDP, client or server. The implementation is experimental and may change between releases. Use [Iperf 2](https://sourceforge.net/projects/iperf2/files/) on the PC, see the [Iperf 2 manual](https://iperf2.sourceforge.io/iperf-manpage.html).
+NORA-W36 supports Iperf version 2 as TCP client, TCP server and UDP server; UDP client and bidirectional tests return `ERROR`. Up to 4 streams can run at the same time. The peer must run [Iperf 2](https://sourceforge.net/projects/iperf2/files/) (Iperf 3 is not compatible), see the [Iperf 2 manual](https://iperf2.sourceforge.io/iperf-manpage.html).
 
 `AT+UDGI=<iperf_action>,<protocol_type>[,<role>,<port>,<report_interval>[,<time_boundary>,<ip_addr>[,<length>[,<bandwidth>[,<bidirectional>]]]]]`
 
 | Parameter | Values |
 |-----------|--------|
-| `iperf_action` | `1` start, `2` stop |
+| `iperf_action` | `1` start, `2` stop (stops all streams) |
 | `protocol_type` | `1` TCP, `2` UDP |
 | `role` | `1` server, `2` client |
-| `port` | Port number |
-| `report_interval` | Report interval |
-| `time_boundary` | Test time, client only |
+| `port` | Port number, `0` selects 5001 |
+| `report_interval` | Ignored, there are no interval reports |
+| `time_boundary` | Test time in seconds, `0` for 10 s. Client only |
 | `ip_addr` | Server address, client only |
 | `length` | Packet size, 1..1460 (default 1460) |
-| `bandwidth` | Bandwidth for UDP |
-| `bidirectional` | `1` for a bidirectional test, client only. Start a server on both sides first |
+| `bandwidth` | Ignored |
+| `bidirectional` | `0`. `1` is not supported |
 
-**Module as server** (PC: `iperf -c <module_ip> -p 5001 -t 10`, add `-u -b 10M` for UDP):
-
-| Nr| AT command | AT event | Description |
-|---|------------|----------|-------------|
-| 1 |`AT+UDGI=1,1,1,5001,1`| `+UEDGI:"TCP: Start TCP server!"` | Start a TCP server on port 5001 |
-| 2 |`AT+UDGI=1,2,1,5002,1`| `+UEDGI:"UDP: Start UDP server!"` | Start a UDP server on port 5002 |
-
-**Module as client** (PC: `iperf -s -p 5001`, add `-u` for UDP):
+`+UEDGIC:<protocol_type>,<role>,<iperf_status>,<transferred>,<duration>,<throughput>` is sent when a stream ends: `<iperf_status>` `0` completed, `1` failed; `<transferred>` in KBytes (1024 bytes), `<duration>` in ms, `<throughput>` in Kbits/s (1000 bits/s). A server handles one client connection or one UDP stream (IPv4 only) and then stops. The UDP server reports lost datagrams, out-of-order datagrams and jitter as zero.
 
 | Nr| AT command | AT event | Description |
 |---|------------|----------|-------------|
-| 1 |`AT+UDGI=1,1,2,5001,1,20,192.168.0.41`| `+UEDGI:"tcp_client_func: Send 1435 KBytes in 1000 ms, 11761 Kbits/sec"` | TCP test for 20 s |
-| 2 |`AT+UDGI=1,2,2,5001,1,10,192.168.0.41`| `+UEDGI:"udp_client_func: Send 1024 KBytes in 1000 ms, 8388 Kbits/sec"` | UDP test for 10 s |
+| 1 |`AT+UDGI=1,1,1,5001,1`| `OK` | Start a TCP server on port 5001. PC: `iperf -c <module_ip> -p 5001 -t 10` |
+| 2 | | `+UEDGIC:1,1,0,<transferred>,<duration>,<throughput>` | The TCP server stream ended |
+| 3 |`AT+UDGI=1,2,1,5002,1`| `OK` | Start a UDP server on port 5002. PC: `iperf -c <module_ip> -p 5002 -u -b 10M` |
+| 4 |`AT+UDGI=1,1,2,5001,1,20,192.168.0.41`| `OK` | TCP client test for 20 s. PC: `iperf -s -p 5001` |
+| 5 | | `+UEDGIC:1,2,0,<transferred>,<duration>,<throughput>` | The TCP client stream ended |
 
-Stop a running test with `AT+UDGI=2,<protocol_type>`, for example `AT+UDGI=2,1`.
+Stop all running tests with `AT+UDGI=2,<protocol_type>`, for example `AT+UDGI=2,1`.
 
 ## Crash information
 
@@ -1366,7 +1424,7 @@ Stop a running test with `AT+UDGI=2,<protocol_type>`, for example `AT+UDGI=2,1`.
 
 ```text
 AT+USYCI?
-+USYCI:"HwFault","timerEvent","3.5.1"
++USYCI:"HwFault","timerEvent","3.6.0"
 OK
 ```
 
@@ -1374,7 +1432,7 @@ The response is `+USYCI:<crash_type>,<task_name>,<fw_version>`: the type of faul
 
 # Error codes
 
-Extended error codes show why an AT command failed. They are for information only and may change between versions. The complete list for each release is in the [error code list](https://github.com/u-blox/u-connectXpress/blob/main/NORA-W36/3.5.1/error_codes.md).
+Extended error codes show why an AT command failed. They are for information only and may change between versions. The complete list for each release is in the [error code list](https://github.com/u-blox/u-connectXpress/blob/main/NORA-W36/3.6.0/error_codes.md).
 
 - `AT+USYEE=1` enables extended error reporting: failed commands return `ERROR:<error_code>`.
 - `AT+USYEC?` returns the error code of the last failed command: `+USYEC:<error_code>`.
@@ -1389,7 +1447,7 @@ ERROR:47
 
 Error `47` is `U_AT_STATUS_BIN_CMD_EXEC_AS_STD_CMD`: use the binary frame described in [Binary data](#binary-data).
 
-## Common error codes (1-22)
+## Common error codes (1-23)
 
 | Code | Error name |
 |------|------------|
@@ -1412,10 +1470,10 @@ Error `47` is `U_AT_STATUS_BIN_CMD_EXEC_AS_STD_CMD`: use the binary frame descri
 | **17** | `U_ERROR_COMMON_LIMIT_REACHED` |
 | **18** | `U_ERROR_COMMON_ALREADY_CREATED` |
 | **19** | `U_ERROR_COMMON_END_OF_TRANSMISSION` |
-| **19** | `U_ERROR_COMMON_REMOTE_CANCELLED_TRANSMISSION` |
 | **20** | `U_ERROR_COMMON_NOT_CONFIGURED` |
 | **21** | `U_ERROR_COMMON_INVALID_RESPONSE` |
 | **22** | `U_ERROR_COMMON_UNKNOWN` |
+| **23** | `U_ERROR_COMMON_REMOTE_CANCELLED_TRANSMISSION` |
 
 ## AT command error codes (31-51)
 
@@ -1500,7 +1558,7 @@ Further HTTP and socket codes exist; read them with `AT+USYEC?` and `AT+USOE`.
 
 # Software update
 
-The software is updated with the XMODEM-1K protocol over the UART, at baud rates up to 3000000 bps. There are two ways to start an update: with an AT command or with the bootloader. The firmware image is named `NORA-W36X-SW-3.5.1-<build>.bin` in the release archive.
+The software is updated with the XMODEM-1K protocol over the UART, at baud rates up to 3000000 bps. There are two ways to start an update: with an AT command or with the bootloader. The firmware image is named `NORA-W36X-SW-3.6.0-<build>.bin` in the release archive.
 
 ![NORA-W36 software update](images/software-update.svg)
 
@@ -1511,7 +1569,7 @@ The software is updated with the XMODEM-1K protocol over the UART, at baud rates
 | 1 |  Start the XMODEM protocol with an AT command  | `AT+USYFWUS=3000000` | |
 | 2 | NORA-W36 is ready to receive the software with XMODEM or XMODEM-1K | `CCCCCCCCCCC...`  | |
 | 3 | When the software has been downloaded the module restarts |  | `+STARTUP`   |
-| 4 | Check the version of the software | `AT+GMR`| `"v3.5.1"` |
+| 4 | Check the version of the software | `AT+GMR`| `"v3.6.0"` |
 
 ## Update software by bootloader
 
@@ -1530,7 +1588,7 @@ The software is updated with the XMODEM-1K protocol over the UART, at baud rates
 | 6    | Wait for the prompt that shows that the software has been downloaded | |  `>` |
 | 7    | Restart the module |  `q`  | |
 | 8 | Wait for the module to restart in AT mode |  | `+STARTUP`   |
-| 9 | Check the version of the software | `AT+GMR`| `"v3.5.1"` |
+| 9 | Check the version of the software | `AT+GMR`| `"v3.6.0"` |
 
 ## XMODEM host tool
 
@@ -1539,18 +1597,18 @@ The [u-blox/ucx-xmodem](https://github.com/u-blox/ucx-xmodem) repository contain
 ```bash
 # Python (pyserial)
 pip install pyserial
-python xmodem.py COM3 "NORA-W36X-SW-3.5.1-<build>.bin" 115200
-python xmodem.py /dev/ttyUSB0 "NORA-W36X-SW-3.5.1-<build>.bin"  # Linux
+python xmodem.py COM3 "NORA-W36X-SW-3.6.0-<build>.bin" 115200
+python xmodem.py /dev/ttyUSB0 "NORA-W36X-SW-3.6.0-<build>.bin"  # Linux
 
 # C (Windows, GCC/MinGW)
 gcc -o xmodem xmodem.c -lkernel32
-xmodem.exe COM3 "NORA-W36X-SW-3.5.1-<build>.bin" 115200
+xmodem.exe COM3 "NORA-W36X-SW-3.6.0-<build>.bin" 115200
 ```
 
 ```python
 from xmodem import ublox_firmware_update
 
-success = ublox_firmware_update("COM3", "NORA-W36X-SW-3.5.1-<build>.bin", 3000000)
+success = ublox_firmware_update("COM3", "NORA-W36X-SW-3.6.0-<build>.bin", 3000000)
 ```
 
 # u-connectClient host library
@@ -1695,7 +1753,7 @@ int32_t wifiTcpClientStart(uCxHandle_t *puCxHandle, const char *pSsid, const cha
 
 - **[NORA-W36 Product Page](https://www.u-blox.com/en/product/nora-w36-series)** — product information, specifications and ordering details
 - **[s-center 2](https://www.u-blox.com/en/product/s-center)** — configuration and development tool for u-blox modules
-- **[NORA-W36 AT Command Manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-W36/3.5.1/at_commands.md)** — AT command reference
+- **[NORA-W36 AT Command Manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-W36/3.6.0/at_commands.md)** — AT command reference
 - **[u-blox/u-connectXpress](https://github.com/u-blox/u-connectXpress)** — firmware releases, AT command manuals and changelogs
 - **[u-blox/u-connectClient](https://github.com/u-blox/u-connectClient)** — AT client in C for the host with a generated API for NORA-W36
 - **[u-blox/sps](https://github.com/u-blox/sps)** — Serial Port Service protocol documentation and Python, C and C# implementations
