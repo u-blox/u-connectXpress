@@ -17,13 +17,13 @@ and describes how the products can be configured for Bluetooth Low Energy use ca
 | :------------ | ---------------- |
 | Subtitle    |  Stand-alone Bluetooth LE modules             |
 | Document type | User guide |
-| Version and date | 3.5.1 03-Dec-2026 |
+| Version and date | 3.6.0 05-Dec-2026 |
 | Disclosure restriction    |C1-Public |
 
 **This document applies to the following products**
 | Product name    |  Software version |
 | :------------ | ---------------- |
-| NORA-B26 series    |  3.5.1|
+| NORA-B26 series    |  3.6.0|
 
 **Disclaimer**
 u-blox or third parties may hold intellectual property rights in the products, names, logos, and designs included in this document. Copying, reproduction, or modification of this document or any part thereof is only permitted with the express written permission of u-blox. Disclosure to third parties is permitted for clearly public documents only.
@@ -36,12 +36,15 @@ This document describes how to set up and use u-blox short range stand-alone mod
 Several u-blox short range stand-alone modules support open software variants; see the system integration manuals for the available options.
 For older generation modules like ODIN-W2, NINA-W15 and ANNA-B1, the [u-connectXpress user guide](https://www.u-blox.com/docs/UBX-16024251) describes the functionality of these modules.
 
-## What's new in 3.5.1
+## What's new in 3.6.0
 
 For the complete list of fixes and known limitations see the
 [CHANGELOG-NORA-B26.md](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/CHANGELOG-NORA-B26.md).
 
-- **Power** — Fixed increased power consumption during sleep introduced in version 3.5.0.
+- **Bluetooth** ? Fixed passkey for BLE pairing (`AT+UBTFPK`), see [Bluetooth security](#bluetooth-security).
+- **GPIO** ? Free module pins can be used as GPIO, see [GPIO](#gpio).
+- **Changed behavior** ? `AT+UBTP` no longer activates the persistent link before `AT+UBTC` or a restart.
+- **Fixed** ? Increased sleep current from 3.5.0, SPS reconnection after a remote reset, SPS buffered mode asserts, background discovery crash, duplicate discovery reports.
 
 ## Product description
 
@@ -110,7 +113,7 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 
 ## NORA-B26 capabilities
 
-|u-connectXpress Features |Capability in 3.5.1 |
+|u-connectXpress Features |Capability in 3.6.0 |
 |:-----------------|:------------------|
 |Chipset | Nordic nRF54L10 |
 |Radio | Bluetooth Low Energy 6.0 with Coded PHY (Long Range), Extended Advertising |
@@ -122,7 +125,7 @@ The module starts in AT (command) mode. Switch to transparent mode with an AT co
 |SPS MTU size | 244 bytes link MTU; up to 1000 bytes per AT string call (`AT+USPSWS`), 1000 bytes per AT binary call (`AT+USPSWB`) |
 
 
-For the AT command syntax see the [NORA-B26 AT command manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/3.5.1/at_commands.md).
+For the AT command syntax see the [NORA-B26 AT command manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/3.6.0/at_commands.md).
 
 # AT command interface
 
@@ -148,9 +151,9 @@ URCs are sent by the module without a preceding command and can arrive at any ti
 
 # Bluetooth use cases
 
-The default Bluetooth configuration of NORA-B26 (3.5.1):
+The default Bluetooth configuration of NORA-B26 (3.6.0):
 
-|u-connectXpress BLE default values | 3.5.1 |
+|u-connectXpress BLE default values | 3.6.0 |
 |:----------------|:-----------------|
 |BLE Mode default |**ON**, Central and Peripheral (Mode = 3) |
 |BLE Legacy Advertising default    |**OFF**, enable with `AT+UBTAL` |
@@ -337,6 +340,7 @@ Pairing establishes an encrypted link between two devices. Bonding stores the ex
 - `AT+UBTBSM=<mode>` — set the minimum security mode required for bonding
 - `AT+UBTBDL` — list bonded devices
 - `AT+UBTUB=<bd_addr>` — delete a stored bond
+- `AT+UBTFPK=1,<passkey>` — use a fixed passkey (0..999999) instead of a random one, for devices that cannot display a passkey. `+UEBTUPD` is then not sent and the passkey is never returned; `AT+UBTFPK=0` selects a random passkey again (default). The setting can be stored with `AT&W`. A fixed passkey reduces pairing security
 
 Bluetooth security is disabled by default and must be configured before use.
 
@@ -593,9 +597,22 @@ int send_binary_data(int fd, const char *at_command, const uint8_t *payload, siz
 
 Usage: configure the port in raw 8N1 mode with `termios`, then call `send_binary_data(fd, "AT+USPSWB=0", payload, payload_len)`.
 
+# GPIO
+
+Module pins that are not used by another function can be used as GPIO. `<module_pin>` is the module pin name, see the NORA-B26 data sheet. At most 4 pins can be configured at the same time.
+
+| Command | Description |
+|---------|-------------|
+| `AT+UGPIOC=<module_pin>,<gpio_mode>` | Configure the pin: `0` disabled (default), `1` push-pull output, `2` open drain output, `3` input, `4` input with pull-up, `5` input with pull-down. `AT+UGPIOC?` lists all pins that can be used as GPIO |
+| `AT+UGPIOW=<module_pin>,<pin_level>` | Set the level of an output: `0` low, `1` high. An output starts at the level set here, low by default |
+| `AT+UGPIOR=<module_pin>` | Read the level of a pin, response `+UGPIOR:<module_pin>,<pin_level>` |
+| `AT+UGPIOE=<module_pin>,<gpio_event>[,<event_trigger>]` | Send `+UEGPIO:<module_pin>,<pin_level>` when an input changes. `<gpio_event>`: `0` none, `1` rising, `2` falling, `3` both edges (not supported by all products). `<event_trigger>`: `0` once (default), `1` on every edge |
+
+Changing the mode of a pin clears its input event. Edges that come faster than the URCs can be sent are merged.
+
 # Error codes
 
-Extended error codes show why an AT command failed. They are for information only and may change between versions. The complete list for each release is in the [error code list](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/3.5.1/error_codes.md).
+Extended error codes show why an AT command failed. They are for information only and may change between versions. The complete list for each release is in the [error code list](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/3.6.0/error_codes.md).
 
 - `AT+USYEE=1` enables extended error reporting: failed commands return `ERROR:<error_code>`.
 - `AT+USYEC?` returns the error code of the last failed command: `+USYEC:<error_code>`.
@@ -609,7 +626,7 @@ ERROR:47
 
 Error `47` is `U_AT_STATUS_BIN_CMD_EXEC_AS_STD_CMD`: use the binary frame described in [Binary data](#binary-data).
 
-## Common error codes (1-22)
+## Common error codes (1-23)
 
 | Code | Error name |
 |------|------------|
@@ -632,10 +649,10 @@ Error `47` is `U_AT_STATUS_BIN_CMD_EXEC_AS_STD_CMD`: use the binary frame descri
 | **17** | `U_ERROR_COMMON_LIMIT_REACHED` |
 | **18** | `U_ERROR_COMMON_ALREADY_CREATED` |
 | **19** | `U_ERROR_COMMON_END_OF_TRANSMISSION` |
-| **19** | `U_ERROR_COMMON_REMOTE_CANCELLED_TRANSMISSION` |
 | **20** | `U_ERROR_COMMON_NOT_CONFIGURED` |
 | **21** | `U_ERROR_COMMON_INVALID_RESPONSE` |
 | **22** | `U_ERROR_COMMON_UNKNOWN` |
+| **23** | `U_ERROR_COMMON_REMOTE_CANCELLED_TRANSMISSION` |
 
 ## AT command error codes (31-51)
 
@@ -694,7 +711,7 @@ Error `47` is `U_AT_STATUS_BIN_CMD_EXEC_AS_STD_CMD`: use the binary frame descri
 
 # Software update
 
-The software is updated with the XMODEM-1K protocol over the UART, at baud rates up to 1000000 bps. There are two ways to start an update: with an AT command or with the bootloader. The firmware image is named `NORA-B26X-SW-3.5.1-<build>.bin` in the release archive.
+The software is updated with the XMODEM-1K protocol over the UART, at baud rates up to 1000000 bps. There are two ways to start an update: with an AT command or with the bootloader. The firmware image is named `NORA-B26X-SW-3.6.0-<build>.bin` in the release archive.
 
 ![NORA-B26 software update](images/software-update.svg)
 
@@ -705,7 +722,7 @@ The software is updated with the XMODEM-1K protocol over the UART, at baud rates
 | 1 |  Start the XMODEM protocol with an AT command  | `AT+USYFWUS=1000000` | |
 | 2 | NORA-B26 is ready to receive the software with XMODEM or XMODEM-1K | `CCCCCCCCCCC...`  | |
 | 3 | When the software has been downloaded the module restarts |  | `+STARTUP`   |
-| 4 | Check the version of the software | `AT+GMR`| `"v3.5.1"` |
+| 4 | Check the version of the software | `AT+GMR`| `"v3.6.0"` |
 
 ## Update software by bootloader
 
@@ -724,7 +741,7 @@ The software is updated with the XMODEM-1K protocol over the UART, at baud rates
 | 6    | Wait for the prompt that shows that the software has been downloaded | |  `>` |
 | 7    | Restart the module |  `q`  | |
 | 8 | Wait for the module to restart in AT mode |  | `+STARTUP`   |
-| 9 | Check the version of the software | `AT+GMR`| `"v3.5.1"` |
+| 9 | Check the version of the software | `AT+GMR`| `"v3.6.0"` |
 
 ## XMODEM host tool
 
@@ -733,18 +750,18 @@ The [u-blox/ucx-xmodem](https://github.com/u-blox/ucx-xmodem) repository contain
 ```bash
 # Python (pyserial)
 pip install pyserial
-python xmodem.py COM3 "NORA-B26X-SW-3.5.1-<build>.bin" 115200
-python xmodem.py /dev/ttyUSB0 "NORA-B26X-SW-3.5.1-<build>.bin"  # Linux
+python xmodem.py COM3 "NORA-B26X-SW-3.6.0-<build>.bin" 115200
+python xmodem.py /dev/ttyUSB0 "NORA-B26X-SW-3.6.0-<build>.bin"  # Linux
 
 # C (Windows, GCC/MinGW)
 gcc -o xmodem xmodem.c -lkernel32
-xmodem.exe COM3 "NORA-B26X-SW-3.5.1-<build>.bin" 115200
+xmodem.exe COM3 "NORA-B26X-SW-3.6.0-<build>.bin" 115200
 ```
 
 ```python
 from xmodem import ublox_firmware_update
 
-success = ublox_firmware_update("COM3", "NORA-B26X-SW-3.5.1-<build>.bin", 3000000)
+success = ublox_firmware_update("COM3", "NORA-B26X-SW-3.6.0-<build>.bin", 3000000)
 ```
 
 # u-connectClient host library
@@ -842,7 +859,7 @@ int32_t spsPeripheralStart(uCxHandle_t *puCxHandle)
 
 - **[NORA-B26 Product Page](https://www.u-blox.com/en/product/nora-b2-series)** — product information, specifications and ordering details
 - **[s-center 2](https://www.u-blox.com/en/product/s-center)** — configuration and development tool for u-blox modules
-- **[NORA-B26 AT Command Manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/3.5.1/at_commands.md)** — AT command reference
+- **[NORA-B26 AT Command Manual](https://github.com/u-blox/u-connectXpress/blob/main/NORA-B26/3.6.0/at_commands.md)** — AT command reference
 - **[u-blox/u-connectXpress](https://github.com/u-blox/u-connectXpress)** — firmware releases, AT command manuals and changelogs
 - **[u-blox/u-connectClient](https://github.com/u-blox/u-connectClient)** — AT client in C for the host with a generated API for NORA-B26
 - **[u-blox/sps](https://github.com/u-blox/sps)** — Serial Port Service protocol documentation and Python, C and C# implementations
