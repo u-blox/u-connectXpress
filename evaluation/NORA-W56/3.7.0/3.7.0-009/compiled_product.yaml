@@ -190,18 +190,6 @@ command_groups:
           AT:
             api_name: Attention
             desc: Attention command.
-      AT+UCMDL:
-        visibility: hidden
-        brief: AT command list
-        desc: Lists raw parser command entries supported by the running application.
-        syntax:
-          AT+UCMDL:
-            api_name: GetCommandList
-            multiline_response: true
-            desc: Lists raw parser command entries.
-            responses:
-              <at_command_entry>:
-                desc: A raw AT parser command entry.
       AT+CGMI:
         brief: Manufacturer identification
         desc: Read a text string that identifies the manufacturer.
@@ -387,41 +375,6 @@ command_groups:
           AT+CPWROFF:
             api_name: Reboot
             desc: Reboot the DCE.
-      AT+USYIIS:
-        visibility: hidden
-        brief: Invalidate Image slot
-        desc: Invalidates selected firmware slot.
-        syntax:
-          AT+USYIIS:
-            desc: Invalidate the currently active firmware slot.
-          AT+USYIIS=<slot>:
-            desc: Invalidate the firmware image from the given slot.
-      AT+USYTS:
-        visibility: hidden
-        brief: Task statistics
-        desc: Provides statistics for tasks created by the application.
-        syntax:
-          AT+USYTS:
-            api_name: ReadTaskStatistics
-            desc: Read task statistics.
-            multiline_response: true
-            responses:
-              +USYTS:<task_name>,<allocated_stack>,<max_stack_usage>,<percent_stack_usage>:
-                desc: This response is sent for every found task. If no name is found,
-                  <task_name> is an empty string.
-        parameters:
-          task_name:
-            type: string
-            desc: Name of the task.
-          allocated_stack:
-            type: integer
-            desc: Allocated stack size in bytes.
-          max_stack_usage:
-            type: integer
-            desc: Maximum stack usage in bytes.
-          percent_stack_usage:
-            type: integer
-            desc: Task stack usage in percent.
       AT+USYBLV:
         brief: Boot loader version
         desc: Read the version of the boot loader that started the module.
@@ -437,21 +390,6 @@ command_groups:
             type: string
             desc: "The version, a \"d\" after it for a debug build, e.g. \"1.0.7d\"\
               , or \"unknown\"\nif the boot loader does not report it.\n"
-      AT+USYFWU:
-        visibility: hidden
-        brief: Firmware Update
-        desc: Force start of the boot loader. The boot loader will start at the defined
-          baud rate.
-        syntax:
-          AT+USYFWU=<bootloader_mode>,<baud_rate>[,<flow_control>]:
-            desc: Force start of the boot loader.
-        parameters:
-          bootloader_mode:
-            type: bootloader_mode
-          flow_control:
-            type: integer
-            default: U_CONFIG_DEFAULT_FLOW_CONTROL
-            valid_values: 0..1
       AT+USYFWUS:
         brief: Firmware Update using serial port
         desc: "Start serial port firmware upgrade. The module will indicate that it\
@@ -515,54 +453,6 @@ command_groups:
             api_name: StoreConfiguration
             desc: Write the current configuration to flash. The configuration is stored
               immediately when AT&W is issued.
-      AT+USYCI:
-        visibility: hidden
-        brief: Crash Information
-        syntax:
-          AT+USYCI?:
-            desc: Read information about the latest crash
-            responses:
-              +USYCI:<crash_type>,<task_name>,<file_name>,<line_nr>,<fw_version>:
-                desc: Assert information
-              +USYCI:<crash_type>,<task_name>,<fw_version>:
-                desc: Stack overflow information
-              +USYCI:<crash_type>,<task_name>,<fw_version>,<reg_string>:
-                desc: Watchdog information
-        parameters:
-          crash_type:
-            type: string
-          task_name:
-            type: string
-          file_name:
-            type: string
-          line_nr:
-            type: integer
-          fw_version:
-            type: string
-          reg_string:
-            type: string
-      AT+USYA:
-        visibility: hidden
-        brief: Assert
-        syntax:
-          AT+USYA=<failure_type>:
-            desc: Trigger a software failure in module to test the functionality
-        parameters:
-          failure_type:
-            type: enumerator
-            values:
-              null_pointer:
-                desc: Null pointer
-                value: 0
-              watchdog:
-                desc: Watchdog
-                value: 1
-              assert:
-                desc: Assert
-                value: 2
-              stack_overflow:
-                desc: Stack overflow
-                value: 5
       AT+USYLA:
         brief: Local Address
         syntax:
@@ -631,57 +521,6 @@ command_groups:
             valid_values: 0..1
             desc: "0: Switch baudrate after reboot. When set ${ref:AT&W} must be called.\n\
               1: Switch baudrate directly after status OK have been sent.\n"
-      AT+USYSWDD:
-        visibility: hidden
-        brief: SWD interface Disable
-        syntax:
-          AT+USYSWDD:
-            desc: Disable SWD interface.
-      AT+USYSWDS:
-        visibility: hidden
-        brief: SWD interface State
-        syntax:
-          AT+USYSWDS?:
-            desc: Read SWD interface state.
-            responses:
-              +USYSWDS:<state>:
-                desc: SWD interface state response.
-        parameters:
-          state:
-            desc: SWD interface state
-            type: enumerator
-            values:
-              disabled:
-                desc: SWD interface is disabled
-                value: 0
-              enabled:
-                desc: SWD interface is enabled
-                value: 1
-      AT+USYAIS:
-        visibility: hidden
-        brief: Active Image Slot.
-        syntax:
-          AT+USYAIS=<slot>:
-            desc: Set active slot.
-          AT+USYAIS?:
-            desc: Read active slot.
-            responses:
-              +USYAIS:<slot>:
-                desc: Response with current active slot.
-      AT+USYLAOTP:
-        brief: Local Address in OTP
-        visibility: hidden
-        syntax:
-          AT+USYLAOTP=<interface_id>,<mac_addr>:
-            desc: Write local address for the specified interface to OTP.
-        parameters:
-          interface_id:
-            type: interface_id
-            desc: Interface Id to program the mac for. Only BT and Wi-Fi station allowed.
-              AP will be Wi-Fi station + 1
-          mac_addr:
-            type: mac_addr
-            desc: Address to program
       AT+USYEC:
         brief: Error Code
         syntax:
@@ -719,12 +558,6 @@ command_groups:
               on:
                 desc: Extended error code will be displayed on every error
                 value: 1
-      AT+USYUA:
-        brief: Upload Alerts
-        visibility: hidden
-        syntax:
-          AT+USYUA:
-            desc: Upload alerts to DevAlert
       AT+USYTU:
         brief: Set/Get system time in unix time format
         syntax:
@@ -742,31 +575,6 @@ command_groups:
             desc: time as hex string in Unix time format, which is the number of seconds
               since 1970-01-01T00:00:00 (UTC)
             type: byte_array
-      AT+USYLEDC:
-        visibility: hidden
-        brief: LED control
-        desc: Control the LED indication of the connection state, enabled at start
-          up.
-        syntax:
-          AT+USYLEDC=<led_control>:
-            desc: "Disabling turns the LEDs off and frees their pins for ${ref:AT+UGPIOC}.\
-              \ Enabling fails while an LED pin\nis configured as GPIO. The setting\
-              \ is not stored.\n"
-          AT+USYLEDC?:
-            desc: Read if the LED indication is enabled.
-            responses:
-              +USYLEDC:<led_control>:
-                desc: The LED control.
-        parameters:
-          led_control:
-            type: enumerator
-            values:
-              disabled:
-                desc: The LEDs are off and their pins can be used as GPIO.
-                value: 0
-              enabled:
-                desc: The LEDs show the connection state.
-                value: 1
       AT+USYHWP:
         brief: Host Wakeup Pin Configuration
         desc: "Configures the functionality of the Host Wakeup pin. By default, the\
@@ -976,135 +784,6 @@ command_groups:
             desc: 'Maximum time interval (ms) between escape characters. Factory default:
               200'
             valid_values: 50..5000
-  GPIO:
-    type_prefix: gpio
-    visibility: hidden
-    desc: "Use module pins as generic GPIO. The pins are given by their name in the\
-      \ module data sheet, for example A3. Only\npins that are not used by another\
-      \ function of u-connectXpress can be used, for example not the host wake up\
-      \ pin\nwhile AT+USYHWP uses it for the transparent mode indication. The available\
-      \ pins differ between products\nand are listed by the read syntax of ${ref:AT+UGPIOC}.\
-      \ The level of a pin used by another function, for example\na switch, can still\
-      \ be read with ${ref:AT+UGPIOR}. On products with LEDs, the LED pins are used\
-      \ by the LED\nindication of the connection state until it is disabled with AT+USYLEDC.\n\
-      \nUp to 4 pins can be configured at the same time. The configuration is not\
-      \ stored, all pins are disabled at start\nup.\n"
-    parameters:
-      module_pin:
-        type: module_pin
-        access: ucx
-        desc: Module pin name, for example A3.
-      gpio_mode:
-        type: enumerator
-        default: 0
-        values:
-          disabled:
-            desc: The pin is not used as GPIO and is not driven by the module.
-            value: 0
-          output:
-            desc: Push-pull output.
-            value: 1
-          output_open_drain:
-            desc: Open drain output.
-            value: 2
-          input:
-            desc: Input without pull.
-            value: 3
-          input_pull_up:
-            desc: Input with pull-up.
-            value: 4
-          input_pull_down:
-            desc: Input with pull-down.
-            value: 5
-      pin_level:
-        type: enumerator
-        values:
-          low:
-            desc: Low level.
-            value: 0
-          high:
-            desc: High level.
-            value: 1
-      gpio_event:
-        type: enumerator
-        default: 0
-        values:
-          none:
-            desc: No event.
-            value: 0
-          rising:
-            desc: Rising edge.
-            value: 1
-          falling:
-            desc: Falling edge.
-            value: 2
-          any:
-            desc: Rising and falling edge. Not supported by all products.
-            value: 3
-      event_trigger:
-        type: enumerator
-        default: 0
-        values:
-          one_shot:
-            desc: Send ${ref:+UEGPIO} once, the input event of the pin is then none.
-            value: 0
-          repeat:
-            desc: Send ${ref:+UEGPIO} on every edge, until the input event is changed.
-            value: 1
-    commands:
-      AT+UGPIOC:
-        brief: GPIO configuration
-        desc: Configure a module pin as GPIO.
-        syntax:
-          AT+UGPIOC=<module_pin>,<gpio_mode>:
-            desc: "Configure the mode of a pin. An output starts at the level set\
-              \ by ${ref:AT+UGPIOW}, low by default.\nChanging the mode clears the\
-              \ input event of the pin. At most 4 pins can be configured at the same\
-              \ time.\n"
-          AT+UGPIOC=<module_pin>:
-            desc: Read the mode of a pin.
-            responses:
-              +UGPIOC:<module_pin>,<gpio_mode>:
-                desc: The mode of the pin.
-          AT+UGPIOC?:
-            desc: Read the mode of all pins that can be used as GPIO.
-            multiline_response: true
-            responses:
-              +UGPIOC:<module_pin>,<gpio_mode>:
-                desc: Sent for every pin.
-      AT+UGPIOW:
-        brief: GPIO write
-        syntax:
-          AT+UGPIOW=<module_pin>,<pin_level>:
-            desc: Set the level of a pin configured as output.
-      AT+UGPIOR:
-        brief: GPIO read
-        syntax:
-          AT+UGPIOR=<module_pin>:
-            desc: "Read the level of a pin configured as GPIO. For an output the level\
-              \ set by ${ref:AT+UGPIOW} is read. The\nlevel of a pin used by another\
-              \ function of u-connectXpress, for example a switch, is read from the\
-              \ pin.\n"
-            responses:
-              +UGPIOR:<module_pin>,<pin_level>:
-                desc: The level of the pin.
-      AT+UGPIOE:
-        brief: GPIO input event
-        syntax:
-          AT+UGPIOE=<module_pin>,<gpio_event>[,<event_trigger>]:
-            desc: "Send ${ref:+UEGPIO} when the level of a pin configured as input\
-              \ changes, once by default. Edges that come\nfaster than the URCs can\
-              \ be sent are merged: a repeated event reports the latest level, a one-shot\
-              \ event\nthe level of the first edge.\n"
-          AT+UGPIOE=<module_pin>:
-            desc: Read the input event of a pin. After a one-shot event has been sent,
-              the event is none.
-            responses:
-              +UGPIOE:<module_pin>,<gpio_event>,<event_trigger>:
-                desc: The input event of the pin.
-    urcs:
-      +UEGPIO:<module_pin>,<pin_level>:
-        desc: The level of an input pin changed, see ${ref:AT+UGPIOE}.
   Bluetooth:
     type_prefix: bt
     desc: "Bluetooth commands\n\nNORA-W56X supports up to 4 connections as BLE central\
@@ -1386,13 +1065,6 @@ command_groups:
               3 bytes of the device MAC address in hexadecimal format. If the local
               name is set to "" it is cleared but will revert to the default name
               after a restart.
-      AT+UBTHCI:
-        visibility: hidden
-        brief: Bluetooth HCI logging
-        desc: Enable HCI logging on the module.
-        syntax:
-          AT+UBTHCI:
-            desc: Enable HCI logging.
       AT+UBTD:
         brief: Bluetooth Discovery
         desc: Performs a discovery procedure to find any advertising devices in the
@@ -3508,41 +3180,6 @@ command_groups:
         parameters:
           ip_mode:
             type: ip_mode
-      AT+UWTS0:
-        visibility: hidden
-        brief: Wi-Fi Tuning Settings, 40Mhz setting
-        desc: Turn 40Mhz channels on and off.
-        notes: This command is EXPERIMENTAL and untested.
-        syntax:
-          AT+UWTS0=<enabled>:
-            storable: true
-            requires_reboot: true
-            desc: Set 40Mhz channels on or off
-          AT+UWTS0?:
-            desc: Read Wi-Fi 40Mhz setting
-            responses:
-              +UWTS0:<enabled>:
-                desc: Successful read response
-        parameters:
-          enabled:
-            type: enabled
-      AT+UWTS1:
-        visibility: hidden
-        brief: Wi-Fi Tuning Settings, Adaptivity setting
-        notes: This command is EXPERIMENTAL and untested.
-        syntax:
-          AT+UWTS1=<adaptivity_type>:
-            storable: true
-            requires_reboot: true
-            desc: Set the adaptivity level
-          AT+UWTS1?:
-            desc: Read the adaptivity level
-            responses:
-              +UWTS1:<adaptivity_type>:
-                desc: Successful read response
-        parameters:
-          adaptivity_type:
-            type: adaptivity_type
       AT+UWSC:
         brief: Wi-Fi Station Connect
         syntax:
@@ -3661,34 +3298,6 @@ command_groups:
             requires_reboot: true
             api_name: ClearMaxOutputPower
             desc: Clear any previously set Wi-Fi Max Output Power level.
-      AT+UWATI:
-        visibility: internal
-        brief: Wi-Fi Adaptivity Threshold Internal
-        desc: Internal command to set adaptivity threshold directly to the driver
-        notes: INTERNAL ONLY. Can not be exposed to any customer
-        syntax:
-          AT+UWATI=<hex_threshold>:
-            storable: true
-            requires_reboot: true
-            desc: Set the adaptivity threshold.
-        parameters:
-          hex_threshold:
-            type: byte_array
-            length: 1..1
-            desc: Adaptivity threshold
-      AT+UWSRCI:
-        visibility: hidden
-        brief: Wi-Fi Station Re-Connect Internal
-        notes: "After calling this, ${ref:AT+UWSDC} needs to be called to \"disconnect\"\
-          \ even if connection has failed before it is possible to call this command\
-          \ again\n"
-        syntax:
-          AT+UWSRCI=<enabled>:
-            storable: true
-            desc: Enable/disable auto-reconnect feature.
-        parameters:
-          enabled:
-            type: enabled
       AT+UWSSC:
         brief: Wi-Fi Station Scan
         syntax:
@@ -3811,24 +3420,6 @@ command_groups:
             storable: true
             api_name: ApDeactivate
             desc: Brings down Wi-Fi access point and disconnect all connected stations
-      AT+UWAPCPI:
-        brief: Wi-Fi AP Connection Parameters Internal
-        visibility: internal
-        syntax:
-          AT+UWAPCPI=<ssid>,<channel>[,<hidden_ssid>]:
-            storable: true
-            desc: Sets connection parameters for the AP configuration. This command
-              allows you to use any channel
-        parameters:
-          ssid:
-            type: ap_ssid
-          channel:
-            type: integer
-          hidden_ssid:
-            desc: "SSID visibility control\nFlag 0 = visible, 1 = hidden\n"
-            type: integer
-            valid_values: 0..1
-            default: 0
       AT+UWAPCP:
         brief: Wi-Fi AP Connection Parameters
         syntax:
@@ -5053,23 +4644,6 @@ command_groups:
           binary_data:
             type: binary
             desc: The certificate data.
-      AT+USECUBI:
-        visibility: internal
-        input_payload: binary
-        brief: Security Certificate Upload Binary (Internal Version)
-        syntax:
-          AT+USECUBI=<cert_type>,<name>{binary_data}:
-            desc: Write an X.509 certificate or private key using binary transfer.  This
-              command will write the cert to internal storage. Can not be removed
-              or used by another at command
-          AT+USECUBI=<cert_type>,<name>,<password>{binary_data}:
-            desc: Write an X.509 certificate or private key with password using binary
-              transfer.  This command will write the cert to internal storage. Can
-              not be removed or used by another at command
-        parameters:
-          binary_data:
-            type: binary
-            desc: The certificate data.
       AT+USECL:
         brief: Security Certificates List
         syntax:
@@ -5079,16 +4653,6 @@ command_groups:
             multiline_response: true
             responses:
               +USECL:<cert_type>,<name>:
-                desc: Successful read response. Note that there will be one response
-                  per certificate
-      AT+USECLI:
-        brief: Security Certificates List internal
-        visibility: internal
-        syntax:
-          AT+USECLI?:
-            desc: Read all uploaded internal certificate names
-            responses:
-              +USECLI:<cert_type>,<name>:
                 desc: Successful read response. Note that there will be one response
                   per certificate
       AT+USECD:
@@ -5186,18 +4750,6 @@ command_groups:
                 desc: Handshake fragmentation
           enabled:
             type: enabled
-      AT+USETL:
-        visibility: hidden
-        brief: Security TLS Logging
-        syntax:
-          AT+USETL=<tls_log_level>:
-            desc: Set tls log level
-            notes: "This setting is not persistent after restart. \nIMPORTANT: this\
-              \ logging is a security risk, do not ever use this logging in a real\
-              \ world scenario. This is only available in debug FW for this reason\n"
-        parameters:
-          tls_log_level:
-            type: tls_log_level
   SPS:
     desc: SPS - Serial Port Service
     parameters:
@@ -5291,18 +4843,6 @@ command_groups:
                 desc: "This option enables the SPS service directly.\nIf this option\
                   \ is set, and the configuration is saved,\nSPS will be enabled after\
                   \ reboot.\n"
-      AT+USPSPUMP:
-        visibility: hidden
-        brief: SPS Data pump
-        desc: Starts a datapump with 244 bytes to remote peer. If called while datapump
-          is enabled, the datapump on the given connection handle will stop.
-        syntax:
-          AT+USPSPUMP=<conn_handle>:
-            desc: Enable SPS datapump
-        parameters:
-          conn_handle:
-            type: integer
-            desc: Connection handle of remote peer
       AT+USPSWS:
         brief: SPS Write String
         desc: Write to a peer through SPS
@@ -5645,18 +5185,6 @@ command_groups:
               on:
                 desc: On. Not supported, the command returns ERROR.
                 value: 1
-      AT+UDPUS:
-        visibility: hidden
-        brief: Print UART Stats
-        syntax:
-          AT+UDPUS?:
-            desc: Prints UART stats on the log.
-            responses:
-              +UDPUS:<stats_log>:
-                desc: UART stats log
-        parameters:
-          stats_log:
-            type: string
   Network Time:
     type_prefix: ntp
     desc: Network Time AT commands
@@ -5847,14 +5375,6 @@ command_groups:
             type: client_cert_name
           client_key_name:
             type: client_key_name
-      AT+UHTCC:
-        visibility: hidden
-        brief: HTTP Client Connect
-        syntax:
-          AT+UHTCC=<session_id>:
-            api_name: Connect
-            desc: "Establishes the HTTP connection using parameters configured with\
-              \ ${ref:AT+UHTCCP}.\n"
       AT+UHTCDC:
         brief: HTTP Client Disconnect
         syntax:
@@ -5909,41 +5429,6 @@ command_groups:
             responses:
               +UHTCGBS:<session_id>,<more_to_read>,<data_length>,<byte_array_data>:
                 desc: Successful read response.
-      AT+UHTCGCL:
-        visibility: hidden
-        brief: HTTP Client Get Content Length
-        syntax:
-          AT+UHTCGCL=<session_id>:
-            api_name: GetContentLength
-            desc: Get the Content-Length header for HTTP requests.
-            responses:
-              +UHTCGCL:<content_length>:
-                desc: Size of the HTTP body in bytes.
-      AT+UHTCGCT:
-        visibility: hidden
-        brief: HTTP Client Get Content Type
-        syntax:
-          AT+UHTCGCT=<session_id>:
-            api_name: GetContentType
-            desc: Get the Content-Type (MIME type) for HTTP responses.
-            responses:
-              +UHTCGCT:<content_type>:
-                desc: The MIME type of the HTTP response.
-      AT+UHTCGAU:
-        visibility: hidden
-        brief: HTTP Client Get Authorization Type
-        syntax:
-          AT+UHTCGAU=<session_id>:
-            api_name: GetAuthType
-            desc: Get the Authorization type used in the HTTP header.
-            responses:
-              +UHTCGAU:<auth_type>:
-                desc: Authorization type from the header.
-        parameters:
-          auth_type:
-            type: string
-            length: 0..64
-            desc: Type of Authorization used (e.g., Basic, Bearer, Digest)
       AT+UHTCRHAF:
         brief: HTTP Client Request Header Add Field
         syntax:
