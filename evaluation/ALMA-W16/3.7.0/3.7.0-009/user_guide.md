@@ -1343,19 +1343,6 @@ int send_binary_data(int fd, const char *at_command, const uint8_t *payload, siz
 
 Usage: configure the port in raw 8N1 mode with `termios`, then call `send_binary_data(fd, "AT+USOWB=0", payload, payload_len)`.
 
-# GPIO
-
-Module pins that are not used by another function can be used as GPIO. `<module_pin>` is the module pin name, see the ALMA-W16 data sheet. At most 4 pins can be configured at the same time.
-
-| Command | Description |
-|---------|-------------|
-| `AT+UGPIOC=<module_pin>,<gpio_mode>` | Configure the pin: `0` disabled (default), `1` push-pull output, `2` open drain output, `3` input, `4` input with pull-up, `5` input with pull-down. `AT+UGPIOC?` lists all pins that can be used as GPIO |
-| `AT+UGPIOW=<module_pin>,<pin_level>` | Set the level of an output: `0` low, `1` high. An output starts at the level set here, low by default |
-| `AT+UGPIOR=<module_pin>` | Read the level of a pin, response `+UGPIOR:<module_pin>,<pin_level>` |
-| `AT+UGPIOE=<module_pin>,<gpio_event>[,<event_trigger>]` | Send `+UEGPIO:<module_pin>,<pin_level>` when an input changes. `<gpio_event>`: `0` none, `1` rising, `2` falling, `3` both edges (not supported by all products). `<event_trigger>`: `0` once (default), `1` on every edge |
-
-Changing the mode of a pin clears its input event. Edges that come faster than the URCs can be sent are merged.
-
 # Diagnostic tools
 
 ## Network status
